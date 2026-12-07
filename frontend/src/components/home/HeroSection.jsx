@@ -61,6 +61,7 @@ export default function HeroSection() {
       aria-label="Featured Textile Collections"
       onTouchStart={handleTouchStart}
       onTouchEnd={handleTouchEnd}
+      style={{ colorScheme: 'light', forcedColorAdjust: 'none' }}
       className="relative w-full h-[78svh] min-h-[540px] max-h-[700px] md:h-[76vh] md:min-h-[520px] md:max-h-[860px] overflow-hidden bg-[#E4D7C5]"
     >
       {/* Crossfade Slide Images */}
@@ -83,7 +84,7 @@ export default function HeroSection() {
             />
           </picture>
           {/* Soft warm-ivory editorial scrim for crisp black lettering legibility */}
-          <div className="absolute inset-0 bg-gradient-to-t from-[#FCFAF7]/92 via-[#FCFAF7]/65 to-transparent md:bg-gradient-to-r md:from-[#FCFAF7]/90 md:via-[#FCFAF7]/55 md:to-transparent" />
+          <div className="absolute inset-0 bg-gradient-to-t from-[#FCFAF7]/95 via-[#FCFAF7]/78 to-[#FCFAF7]/15 md:bg-gradient-to-r md:from-[#FCFAF7]/94 md:via-[#FCFAF7]/68 md:to-transparent" />
         </motion.div>
       </AnimatePresence>
 

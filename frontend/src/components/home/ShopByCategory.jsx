@@ -58,15 +58,13 @@ export default function ShopByCategory() {
 
         {/* Mobile: 2-row compact cards + horizontal scroll when > 4 | Desktop: smaller cards, max 2 rows + horizontal scroll when > 8 */}
         <div
-          className={`grid gap-3.5 sm:gap-5 lg:gap-6 ${
-            hasMoreThanFour
+          className={`grid gap-3.5 sm:gap-5 lg:gap-6 ${hasMoreThanFour
               ? 'grid-rows-2 grid-flow-col auto-cols-[46%] sm:auto-cols-[31%] overflow-x-auto snap-x snap-mandatory pb-2 -mx-4 px-4 sm:-mx-6 sm:px-6 [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden'
               : 'grid-cols-2'
-          } ${
-            hasMoreThanEight
+            } ${hasMoreThanEight
               ? 'lg:grid-rows-2 lg:grid-flow-col lg:auto-cols-[23%] lg:overflow-x-auto lg:snap-x lg:snap-mandatory lg:pb-2 lg:mx-0 lg:px-0'
               : 'lg:grid-rows-none lg:grid-flow-row lg:grid-cols-4 lg:overflow-visible lg:pb-0 lg:mx-0 lg:px-0'
-          }`}
+            }`}
         >
           {displayCategories.map((cat, idx) => (
             <motion.div

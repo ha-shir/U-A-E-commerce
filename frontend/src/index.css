@@ -14,7 +14,10 @@
 }
 
 @layer base {
+  :root,
   html {
+    color-scheme: light only;
+    forced-color-adjust: none;
     scroll-behavior: smooth;
     font-family: var(--font-sans);
     background-color: #FCFAF7;
@@ -25,11 +28,23 @@
   }
 
   body {
+    background-color: #FCFAF7;
+    color: #292622;
     overflow-x: clip;
     max-width: 100%;
     -webkit-overflow-scrolling: touch;
     overscroll-behavior-y: none;
     -webkit-tap-highlight-color: transparent;
+  }
+
+  @media (prefers-color-scheme: dark) {
+    :root,
+    html,
+    body {
+      color-scheme: light only;
+      background-color: #FCFAF7;
+      color: #292622;
+    }
   }
 
   h1, h2, h3, h4, .font-serif {

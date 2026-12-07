@@ -186,12 +186,12 @@ export default function Header() {
               <img
                 src="/images/logo-emblem.png"
                 alt=""
-                className="h-8 min-[375px]:h-9 w-auto object-contain mix-blend-multiply shrink-0"
+                className="h-8 min-[375px]:h-9 w-auto object-contain shrink-0"
               />
               <img
                 src="/images/logo-text.png"
                 alt={`${siteConfig.brandName} ${siteConfig.brandSubtitle}`}
-                className="h-[16px] min-[375px]:h-[19px] max-w-[132px] min-[375px]:max-w-none w-auto object-contain mix-blend-multiply shrink-0"
+                className="h-[16px] min-[375px]:h-[19px] max-w-[132px] min-[375px]:max-w-none w-auto object-contain shrink-0"
               />
             </Link>
           </div>
@@ -270,12 +270,12 @@ export default function Header() {
             <img
               src="/images/logo-emblem.png"
               alt=""
-              className="h-10 sm:h-12 lg:h-13 w-auto object-contain mix-blend-multiply"
+              className="h-10 sm:h-12 lg:h-13 w-auto object-contain"
             />
             <img
               src="/images/logo-text.png"
               alt={`${siteConfig.brandName} ${siteConfig.brandSubtitle}`}
-              className="h-[22px] sm:h-7 lg:h-9 w-auto object-contain mix-blend-multiply"
+              className="h-[22px] sm:h-7 lg:h-9 w-auto object-contain"
             />
           </Link>
 
@@ -550,12 +550,12 @@ export default function Header() {
                   <img
                     src="/images/logo-emblem.png"
                     alt=""
-                    className="h-10 w-auto object-contain mix-blend-multiply"
+                    className="h-10 w-auto object-contain"
                   />
                   <img
                     src="/images/logo-text.png"
                     alt={siteConfig.brandName}
-                    className="h-5 w-auto object-contain mix-blend-multiply"
+                    className="h-5 w-auto object-contain"
                   />
                 </Link>
                 <button

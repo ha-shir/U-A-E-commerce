@@ -111,13 +111,13 @@ export default function Footer() {
               <img
                 src="/images/logo-emblem.png"
                 alt=""
-                className="h-13 w-auto object-contain mix-blend-multiply"
+                className="h-13 w-auto object-contain"
               />
               <span className="h-9 w-px bg-[#651728]/30" aria-hidden="true" />
               <img
                 src="/images/logo-text.png"
                 alt={`${siteConfig.brandName} ${siteConfig.brandSubtitle}`}
-                className="h-8 w-auto object-contain mix-blend-multiply"
+                className="h-8 w-auto object-contain"
               />
             </Link>
           </div>
@@ -294,12 +294,12 @@ export default function Footer() {
                 <img
                   src="/images/logo-emblem.png"
                   alt=""
-                  className="h-14 sm:h-16 w-auto object-contain mix-blend-multiply"
+                  className="h-14 sm:h-16 w-auto object-contain"
                 />
                 <img
                   src="/images/logo-text.png"
                   alt={`${siteConfig.brandName} ${siteConfig.brandSubtitle}`}
-                  className="h-8 sm:h-10 w-auto object-contain mix-blend-multiply"
+                  className="h-8 sm:h-10 w-auto object-contain"
                 />
               </Link>
               <p className="text-sm leading-relaxed text-[#292622]/90 max-w-sm">
