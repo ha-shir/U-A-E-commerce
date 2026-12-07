@@ -1,0 +1,356 @@
+import bcrypt from 'bcryptjs';
+import { Banner } from '../models/Banner.js';
+import { Collection } from '../models/Collection.js';
+import { HomepageSection } from '../models/HomepageSection.js';
+import { Settings } from '../models/Settings.js';
+import { ShippingZone } from '../models/ShippingZone.js';
+import { Review } from '../models/Review.js';
+import { Testimonial } from '../models/Testimonial.js';
+import { User } from '../models/User.js';
+import { Order } from '../models/Order.js';
+import { Product } from '../models/Product.js';
+import { ApiError, asyncHandler, sendSuccess } from '../utils/apiResponse.js';
+import { recordAuditLog } from '../services/auditService.js';
+import { fromMinorUnits } from '../utils/precision.js';
+
+// --- Banners ---
+export const listBanners = asyncHandler(async (req, res) => {
+  const isAdmin = ['staff', 'super_admin'].includes(req.user?.role);
+  const banners = await Banner.find(isAdmin ? {} : { isActive: true }).sort({ displayOrder: 1 });
+  return sendSuccess(res, { banners });
+});
+
+export const createBanner = asyncHandler(async (req, res) => {
+  const banner = await Banner.create(req.body);
+  await recordAuditLog({ req, action: 'CREATE_BANNER', resourceType: 'Banner', resourceId: banner._id });
+  return sendSuccess(res, { banner }, 'Banner created', 201);
+});
+
+export const updateBanner = asyncHandler(async (req, res) => {
+  const banner = await Banner.findByIdAndUpdate(req.params.id, req.body, { new: true });
+  if (!banner) throw new ApiError(404, 'Banner not found');
+  return sendSuccess(res, { banner }, 'Banner updated');
+});
+
+export const deleteBanner = asyncHandler(async (req, res) => {
+  const banner = await Banner.findByIdAndDelete(req.params.id);
+  if (!banner) throw new ApiError(404, 'Banner not found');
+  return sendSuccess(res, null, 'Banner deleted');
+});
+
+// --- Collections ---
+export const listCollections = asyncHandler(async (req, res) => {
+  const isAdmin = ['staff', 'super_admin'].includes(req.user?.role);
+  const collections = await Collection.find(isAdmin ? {} : { isActive: true })
+    .populate('products', 'name slug images regularPriceMinor salePriceMinor sellingUnit')
+    .sort({ displayOrder: 1 });
+  return sendSuccess(res, { collections });
+});
+
+export const upsertCollection = asyncHandler(async (req, res) => {
+  const { id } = req.params;
+  const col = id
+    ? await Collection.findByIdAndUpdate(id, req.body, { new: true })
+    : await Collection.create(req.body);
+  if (!col) throw new ApiError(404, 'Collection not found');
+  return sendSuccess(res, { collection: col }, id ? 'Collection updated' : 'Collection created', id ? 200 : 201);
+});
+
+export const deleteCollection = asyncHandler(async (req, res) => {
+  await Collection.findByIdAndDelete(req.params.id);
+  return sendSuccess(res, null, 'Collection deleted');
+});
+
+// --- Homepage CMS ---
+export const getHomepageContent = asyncHandler(async (req, res) => {
+  const isAdmin = ['staff', 'super_admin'].includes(req.user?.role);
+  const filter = isAdmin ? {} : { isVisible: true, isPublished: true };
+  const [sections, banners, collections, testimonials] = await Promise.all([
+    HomepageSection.find(filter).sort({ displayOrder: 1 }),
+    Banner.find(isAdmin ? {} : { isActive: true }).sort({ displayOrder: 1 }),
+    Collection.find(isAdmin ? {} : { isActive: true, isFeatured: true }).sort({ displayOrder: 1 }),
+    Testimonial.find(isAdmin ? {} : { isActive: true }).sort({ displayOrder: 1, createdAt: -1 }),
+  ]);
+  return sendSuccess(res, { sections, banners, collections, testimonials });
+});
+
+export const updateHomepageSection = asyncHandler(async (req, res) => {
+  const section = await HomepageSection.findOneAndUpdate(
+    { key: req.params.key },
+    req.body,
+    { new: true, upsert: true }
+  );
+  await recordAuditLog({
+    req,
+    action: 'UPDATE_HOMEPAGE_SECTION',
+    resourceType: 'HomepageSection',
+    resourceId: section._id,
+    summary: `Updated homepage section ${section.key}`,
+  });
+  return sendSuccess(res, { section }, 'Homepage section updated');
+});
+
+// --- Settings ---
+export const getPublicSettings = asyncHandler(async (_req, res) => {
+  let settings = await Settings.findOne({ key: 'default' });
+  if (!settings) settings = await Settings.create({ key: 'default' });
+  const obj = settings.toObject();
+  return sendSuccess(res, {
+    settings: {
+      brandName: obj.brandName,
+      brandTagline: obj.brandTagline,
+      logo: obj.logo,
+      favicon: obj.favicon,
+      contactPhone: obj.contactPhone,
+      whatsappNumber: obj.whatsappNumber,
+      whatsappEnabled: obj.whatsappEnabled,
+      whatsappOnlyMode: obj.whatsappOnlyMode,
+      email: obj.email,
+      address: obj.address,
+      hours: obj.hours,
+      socialLinks: obj.socialLinks,
+      currencyCode: obj.currencyCode,
+      currencySymbol: obj.currencySymbol,
+      upiId: obj.upiId || '',
+      upiQrImage: obj.upiQrImage || { url: '', publicId: '' },
+      shippingEnabled: obj.shippingEnabled !== false,
+      flatShipping: fromMinorUnits(obj.flatShippingMinor),
+      freeShippingAbove: fromMinorUnits(obj.freeShippingAboveMinor),
+      taxRatePercent: obj.taxRatePercent,
+      paymentMethods: obj.paymentMethods,
+      reviewsEnabled: obj.reviewsEnabled,
+      privacyPolicy: obj.privacyPolicy,
+      termsConditions: obj.termsConditions,
+      shippingPolicy: obj.shippingPolicy,
+      returnPolicy: obj.returnPolicy,
+      seoTitle: obj.seoTitle,
+      seoDescription: obj.seoDescription,
+    },
+  });
+});
+
+export const updateSettings = asyncHandler(async (req, res) => {
+  let settings = await Settings.findOne({ key: 'default' });
+  if (!settings) settings = await Settings.create({ key: 'default' });
+
+  const payload = { ...req.body };
+  if (payload.flatShipping !== undefined) {
+    payload.flatShippingMinor = Math.max(0, Math.round(Number(payload.flatShipping) * 100));
+    delete payload.flatShipping;
+  }
+  if (payload.freeShippingAbove !== undefined) {
+    payload.freeShippingAboveMinor = Math.max(0, Math.round(Number(payload.freeShippingAbove) * 100));
+    delete payload.freeShippingAbove;
+  }
+  Object.assign(settings, payload);
+  await settings.save();
+
+  await recordAuditLog({
+    req,
+    action: 'UPDATE_SETTINGS',
+    resourceType: 'Settings',
+    resourceId: settings._id,
+    summary: 'Updated website settings',
+  });
+
+  return sendSuccess(res, { settings }, 'Settings updated');
+});
+
+// --- Shipping Zones ---
+export const listShippingZones = asyncHandler(async (_req, res) => {
+  const zones = await ShippingZone.find().sort({ createdAt: -1 });
+  return sendSuccess(res, { zones });
+});
+
+export const upsertShippingZone = asyncHandler(async (req, res) => {
+  const { id } = req.params;
+  const zone = id
+    ? await ShippingZone.findByIdAndUpdate(id, req.body, { new: true })
+    : await ShippingZone.create(req.body);
+  if (!zone) throw new ApiError(404, 'Shipping zone not found');
+  return sendSuccess(res, { zone }, 'Shipping zone saved', id ? 200 : 201);
+});
+
+export const deleteShippingZone = asyncHandler(async (req, res) => {
+  await ShippingZone.findByIdAndDelete(req.params.id);
+  return sendSuccess(res, null, 'Shipping zone deleted');
+});
+
+// --- Reviews ---
+export const listProductReviews = asyncHandler(async (req, res) => {
+  const settings = await Settings.findOne({ key: 'default' });
+  if (settings && !settings.reviewsEnabled) {
+    return sendSuccess(res, { reviews: [], reviewsEnabled: false });
+  }
+  const reviews = await Review.find({
+    product: req.params.productId,
+    status: 'approved',
+    isVisible: true,
+  }).sort({ createdAt: -1 });
+  return sendSuccess(res, { reviews, reviewsEnabled: true });
+});
+
+export const createReview = asyncHandler(async (req, res) => {
+  const settings = await Settings.findOne({ key: 'default' });
+  if (settings && !settings.reviewsEnabled) {
+    throw new ApiError(403, 'Product reviews are currently disabled', 'REVIEWS_DISABLED');
+  }
+
+  const { productId, rating, title, comment } = req.body;
+  const verified = await Order.exists({
+    user: req.user._id,
+    'items.product': productId,
+    orderStatus: 'delivered',
+  });
+
+  const review = await Review.create({
+    product: productId,
+    user: req.user._id,
+    authorName: req.user.name,
+    rating,
+    title,
+    comment,
+    isVerifiedPurchase: Boolean(verified),
+    status: 'pending',
+    isVisible: false,
+  });
+
+  return sendSuccess(res, { review }, 'Review submitted for moderation', 201);
+});
+
+export const listAdminReviews = asyncHandler(async (_req, res) => {
+  const reviews = await Review.find()
+    .populate('product', 'name slug')
+    .sort({ createdAt: -1 });
+  return sendSuccess(res, { reviews });
+});
+
+export const moderateReview = asyncHandler(async (req, res) => {
+  const { status, isVisible } = req.body;
+  const review = await Review.findByIdAndUpdate(
+    req.params.id,
+    { status, isVisible: isVisible ?? status === 'approved' },
+    { new: true }
+  );
+  if (!review) throw new ApiError(404, 'Review not found');
+
+  const stats = await Review.aggregate([
+    { $match: { product: review.product, status: 'approved', isVisible: true } },
+    { $group: { _id: '$product', avg: { $avg: '$rating' }, count: { $sum: 1 } } },
+  ]);
+  await Product.findByIdAndUpdate(review.product, {
+    ratingAvg: stats[0]?.avg ? Number(stats[0].avg.toFixed(2)) : 0,
+    ratingCount: stats[0]?.count || 0,
+  });
+
+  return sendSuccess(res, { review }, 'Review moderated');
+});
+
+// --- Customers & Staff (Admin) ---
+export const listCustomers = asyncHandler(async (_req, res) => {
+  const customers = await User.find({ role: 'customer' }).sort({ createdAt: -1 });
+  const orderStats = await Order.aggregate([
+    { $match: { user: { $ne: null }, orderStatus: { $ne: 'cancelled' } } },
+    { $group: { _id: '$user', orderCount: { $sum: 1 }, totalSpentMinor: { $sum: '$totalMinor' } } },
+  ]);
+  const statMap = new Map(orderStats.map((s) => [s._id.toString(), s]));
+
+  const data = customers.map((c) => {
+    const s = statMap.get(c._id.toString());
+    return {
+      id: c._id,
+      name: c.name,
+      email: c.email,
+      phone: c.phone,
+      status: c.status,
+      addresses: c.addresses,
+      createdAt: c.createdAt,
+      orderCount: s?.orderCount || 0,
+      totalSpent: fromMinorUnits(s?.totalSpentMinor || 0),
+    };
+  });
+
+  return sendSuccess(res, { customers: data });
+});
+
+export const updateCustomerStatus = asyncHandler(async (req, res) => {
+  const user = await User.findOneAndUpdate(
+    { _id: req.params.id, role: 'customer' },
+    { status: req.body.status },
+    { new: true }
+  );
+  if (!user) throw new ApiError(404, 'Customer not found');
+  await recordAuditLog({
+    req,
+    action: 'UPDATE_CUSTOMER_STATUS',
+    resourceType: 'User',
+    resourceId: user._id,
+    summary: `Set ${user.email} status to ${user.status}`,
+  });
+  return sendSuccess(res, { customer: user }, 'Customer status updated');
+});
+
+export const createStaffAccount = asyncHandler(async (req, res) => {
+  const { name, email, password, role = 'staff', permissions = [] } = req.body;
+  const passwordHash = await bcrypt.hash(password, 12);
+  const staff = await User.create({
+    name,
+    email: email.toLowerCase().trim(),
+    passwordHash,
+    role,
+    permissions,
+  });
+  return sendSuccess(
+    res,
+    { user: { id: staff._id, name: staff.name, email: staff.email, role: staff.role } },
+    'Staff account created',
+    201
+  );
+});
+
+// --- Testimonials ---
+export const listTestimonials = asyncHandler(async (req, res) => {
+  const isAdmin = ['staff', 'super_admin'].includes(req.user?.role);
+  const testimonials = await Testimonial.find(isAdmin ? {} : { isActive: true }).sort({
+    displayOrder: 1,
+    createdAt: -1,
+  });
+  return sendSuccess(res, { testimonials });
+});
+
+export const createTestimonial = asyncHandler(async (req, res) => {
+  const { author, role = '', quote, rating = 5, displayOrder = 0 } = req.body;
+  if (!author?.trim() || !quote?.trim()) {
+    throw new ApiError(400, 'Author name and testimonial quote are required');
+  }
+  const parsedRating = Math.min(5, Math.max(1, Number(rating) || 5));
+  const testimonial = await Testimonial.create({
+    author: author.trim(),
+    role: String(role || '').trim(),
+    quote: quote.trim(),
+    rating: parsedRating,
+    displayOrder: Number(displayOrder) || 0,
+    isActive: true,
+  });
+  await recordAuditLog({
+    req,
+    action: 'CREATE_TESTIMONIAL',
+    resourceType: 'Testimonial',
+    resourceId: testimonial._id,
+    summary: `Added testimonial by ${testimonial.author}`,
+  });
+  return sendSuccess(res, { testimonial }, 'Testimonial added', 201);
+});
+
+export const deleteTestimonial = asyncHandler(async (req, res) => {
+  const testimonial = await Testimonial.findByIdAndDelete(req.params.id);
+  if (!testimonial) throw new ApiError(404, 'Testimonial not found');
+  await recordAuditLog({
+    req,
+    action: 'DELETE_TESTIMONIAL',
+    resourceType: 'Testimonial',
+    resourceId: testimonial._id,
+    summary: `Deleted testimonial by ${testimonial.author}`,
+  });
+  return sendSuccess(res, null, 'Testimonial removed');
+});

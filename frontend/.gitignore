@@ -1,0 +1,28 @@
+# Dependencies
+node_modules/
+
+# Build & Vite cache
+dist/
+dist-ssr/
+.vite/
+
+# Environment variables (never commit secrets; keep .env.example tracked)
+.env
+.env.local
+.env.*.local
+!.env.example
+
+# Logs
+logs/
+*.log
+npm-debug.log*
+yarn-debug.log*
+pnpm-debug.log*
+
+# Coverage & Test artifacts
+coverage/
+
+# Temporary & OS files
+.DS_Store
+Thumbs.db
+*.local
