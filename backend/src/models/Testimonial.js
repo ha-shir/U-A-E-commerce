@@ -12,4 +12,4 @@ const testimonialSchema = new mongoose.Schema(
   { timestamps: true }
 );
 
-export const Testimonial = mongoose.model('Testimonial', testimonialSchema);
+export const Testimonial = mongoose.models.Testimonial || mongoose.model('Testimonial', testimonialSchema);

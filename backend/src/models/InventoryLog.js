@@ -20,4 +20,4 @@ const inventoryLogSchema = new mongoose.Schema(
   { timestamps: true }
 );
 
-export const InventoryLog = mongoose.model('InventoryLog', inventoryLogSchema);
+export const InventoryLog = mongoose.models.InventoryLog || mongoose.model('InventoryLog', inventoryLogSchema);

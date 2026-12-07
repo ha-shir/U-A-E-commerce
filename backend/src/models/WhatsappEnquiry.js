@@ -33,8 +33,9 @@ const whatsappEnquirySchema = new mongoose.Schema(
       index: true,
     },
     isRead: { type: Boolean, default: false, index: true },
+    charityCounted: { type: Boolean, default: false },
   },
   { timestamps: true }
 );
 
-export const WhatsappEnquiry = mongoose.model('WhatsappEnquiry', whatsappEnquirySchema);
+export const WhatsappEnquiry = mongoose.models.WhatsappEnquiry || mongoose.model('WhatsappEnquiry', whatsappEnquirySchema);

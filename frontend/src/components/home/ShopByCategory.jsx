@@ -53,15 +53,16 @@ export default function ShopByCategory() {
           </p>
         </div>
 
-        {/* Desktop: 4 equal-width tiles | Tablet: 2-column grid */}
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6 lg:gap-7">
+        {/* Mobile/Tablet: Horizontal side-scroll | Desktop: 4-column grid */}
+        <div className="flex lg:grid lg:grid-cols-4 gap-4 sm:gap-6 lg:gap-7 overflow-x-auto lg:overflow-visible snap-x snap-mandatory pb-2 lg:pb-0 -mx-4 px-4 sm:-mx-6 sm:px-6 lg:mx-0 lg:px-0 [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden">
           {displayCategories.map((cat, idx) => (
             <motion.div
               key={cat.id}
               initial={{ opacity: 0, y: 22 }}
               whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true, amount: 0.12 }}
+              viewport={{ once: true, amount: 'some' }}
               transition={{ duration: 0.48, delay: idx * 0.07, ease: [0.22, 1, 0.36, 1] }}
+              className="w-[62vw] sm:w-[44vw] md:w-[32vw] lg:w-auto shrink-0 snap-start"
             >
               <Link to={`/collections/${cat.slug}`} className="group block">
                 <div className="relative aspect-[3/4] w-full overflow-hidden rounded-[8px] bg-[#E9DFD1]/50 mb-3.5">

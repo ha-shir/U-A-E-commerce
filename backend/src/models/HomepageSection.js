@@ -39,4 +39,4 @@ const homepageSectionSchema = new mongoose.Schema(
   { timestamps: true }
 );
 
-export const HomepageSection = mongoose.model('HomepageSection', homepageSectionSchema);
+export const HomepageSection = mongoose.models.HomepageSection || mongoose.model('HomepageSection', homepageSectionSchema);

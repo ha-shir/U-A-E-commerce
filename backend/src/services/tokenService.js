@@ -38,10 +38,11 @@ export async function createRefreshToken(user, req, rememberMe = true) {
 }
 
 export function setAuthCookies(res, accessToken, refreshRawToken, rememberMe = true) {
+  const isHttps = env.isProd || env.isVercel;
   const baseOptions = {
     httpOnly: true,
-    secure: env.isProd,
-    sameSite: env.isProd ? 'none' : 'lax',
+    secure: isHttps,
+    sameSite: 'lax',
     path: '/',
   };
 

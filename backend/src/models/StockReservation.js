@@ -26,4 +26,4 @@ const stockReservationSchema = new mongoose.Schema(
   { timestamps: true }
 );
 
-export const StockReservation = mongoose.model('StockReservation', stockReservationSchema);
+export const StockReservation = mongoose.models.StockReservation || mongoose.model('StockReservation', stockReservationSchema);

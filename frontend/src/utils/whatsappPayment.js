@@ -26,9 +26,16 @@ export function buildPaymentWhatsAppLines(liveSettings, amount, brandName = 'U &
       )}${amountQuery}&cu=INR`
     : '';
 
-  if (!upiId && !qrUrl) return [];
+  const charityLines = [
+    '',
+    'CHARITY CONTRIBUTION',
+    '₹10 from this total order amount goes toward Charity (included within the total — no extra payment).',
+  ];
+
+  if (!upiId && !qrUrl) return charityLines;
 
   return [
+    ...charityLines,
     '',
     'PAYMENT SCANNER / UPI DETAILS',
     ...(upiId ? [`UPI ID: ${upiId}`] : []),

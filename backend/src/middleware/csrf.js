@@ -7,10 +7,11 @@ export function generateCsrfToken() {
 }
 
 export function setCsrfCookie(res, token = generateCsrfToken()) {
+  const isHttps = env.isProd || env.isVercel;
   res.cookie('csrfToken', token, {
     httpOnly: false,
-    secure: env.isProd,
-    sameSite: env.isProd ? 'none' : 'lax',
+    secure: isHttps,
+    sameSite: 'lax',
     path: '/',
   });
   return token;

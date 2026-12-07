@@ -2,6 +2,7 @@ import { useState, useMemo } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { Check, MessageCircle } from 'lucide-react';
 import { api } from '../services/api';
+import { invalidateApiCache } from '../../services/api';
 import { useToast } from '../context/ToastContext';
 
 const STATUS_OPTIONS = [
@@ -39,6 +40,7 @@ export default function OrdersPage() {
     mutationFn: ({ id, status }) => api.patch(`/admin/orders/${id}/status`, { status }),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ['admin-orders'] });
+      invalidateApiCache('/settings');
       addToast('Order status updated');
     },
     onError: (err) => addToast(err.response?.data?.message || 'Invalid transition', 'error'),
@@ -53,6 +55,7 @@ export default function OrdersPage() {
     mutationFn: ({ id, status }) => api.patch(`/admin/enquiries/${id}/status`, { status }),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ['admin-enquiries'] });
+      invalidateApiCache('/settings');
       addToast('Order status updated');
     },
   });

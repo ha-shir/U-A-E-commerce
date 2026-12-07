@@ -14,4 +14,4 @@ const shippingZoneSchema = new mongoose.Schema(
   { timestamps: true }
 );
 
-export const ShippingZone = mongoose.model('ShippingZone', shippingZoneSchema);
+export const ShippingZone = mongoose.models.ShippingZone || mongoose.model('ShippingZone', shippingZoneSchema);

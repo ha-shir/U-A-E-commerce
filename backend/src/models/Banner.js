@@ -27,4 +27,4 @@ const bannerSchema = new mongoose.Schema(
   { timestamps: true }
 );
 
-export const Banner = mongoose.model('Banner', bannerSchema);
+export const Banner = mongoose.models.Banner || mongoose.model('Banner', bannerSchema);

@@ -20,4 +20,4 @@ const cartSchema = new mongoose.Schema(
   { timestamps: true }
 );
 
-export const Cart = mongoose.model('Cart', cartSchema);
+export const Cart = mongoose.models.Cart || mongoose.model('Cart', cartSchema);

@@ -8,6 +8,7 @@ dotenv.config({ path: path.resolve(__dirname, '../../.env') });
 export const env = {
   nodeEnv: process.env.NODE_ENV || 'development',
   isProd: process.env.NODE_ENV === 'production',
+  isVercel: process.env.VERCEL === '1' || Boolean(process.env.VERCEL_ENV),
   port: Number(process.env.PORT) || 5000,
   appName: process.env.APP_NAME || 'MAISON ÉTOFFE',
   clientUrl: process.env.FRONTEND_URL || process.env.CLIENT_URL || 'http://localhost:5173',

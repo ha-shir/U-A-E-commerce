@@ -115,7 +115,11 @@ export const updateCategory = asyncHandler(async (req, res) => {
   const updated = await Category.findByIdAndUpdate(id, updates, { new: true, runValidators: true });
 
   if (oldPublicId && updates.image && updates.image.publicId !== oldPublicId) {
-    await safeDeleteCloudinaryImage(oldPublicId);
+    try {
+      await safeDeleteCloudinaryImage(oldPublicId);
+    } catch {
+      // Ignore Cloudinary cleanup errors so category update never fails
+    }
   }
 
   await recordAuditLog({

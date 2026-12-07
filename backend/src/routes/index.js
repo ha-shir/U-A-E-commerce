@@ -163,7 +163,7 @@ router.patch('/users/customers/:id/status', requireAuth, requireAdmin, updateCus
 router.post('/users/staff', requireAuth, requireRole('super_admin'), createStaffAccount);
 
 // --- Categories ---
-router.get('/categories', edgeCache(60, 300), optionalAuth, listCategories);
+router.get('/categories', edgeCache(5, 15), optionalAuth, listCategories);
 router.get('/categories/:slug', edgeCache(60, 300), getCategoryBySlug);
 router.post('/categories', requireAuth, requireAdmin, validate(categorySchema), createCategory);
 router.patch('/categories/:id', requireAuth, requireAdmin, validate(categorySchema.partial()), updateCategory);
@@ -249,7 +249,7 @@ router.get('/admin/reviews', requireAuth, requireAdmin, listAdminReviews);
 router.patch('/admin/reviews/:id', requireAuth, requireAdmin, moderateReview);
 
 // --- Settings ---
-router.get('/settings', edgeCache(120, 600), getPublicSettings);
+router.get('/settings', edgeCache(5, 15), getPublicSettings);
 router.put('/settings', requireAuth, requireAdmin, updateSettings);
 
 // --- Analytics & Reports ---

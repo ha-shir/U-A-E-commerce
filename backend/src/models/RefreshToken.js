@@ -13,4 +13,4 @@ const refreshTokenSchema = new mongoose.Schema(
   { timestamps: true }
 );
 
-export const RefreshToken = mongoose.model('RefreshToken', refreshTokenSchema);
+export const RefreshToken = mongoose.models.RefreshToken || mongoose.model('RefreshToken', refreshTokenSchema);

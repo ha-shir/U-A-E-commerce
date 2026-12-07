@@ -88,6 +88,7 @@ const orderSchema = new mongoose.Schema(
     couponCode: { type: String, default: '' },
     stockDeducted: { type: Boolean, default: false },
     stockRestored: { type: Boolean, default: false },
+    charityCounted: { type: Boolean, default: false },
     trackingNumber: { type: String, default: '' },
     courierPartner: { type: String, default: '' },
     trackingUrl: { type: String, default: '' },
@@ -97,4 +98,4 @@ const orderSchema = new mongoose.Schema(
   { timestamps: true }
 );
 
-export const Order = mongoose.model('Order', orderSchema);
+export const Order = mongoose.models.Order || mongoose.model('Order', orderSchema);

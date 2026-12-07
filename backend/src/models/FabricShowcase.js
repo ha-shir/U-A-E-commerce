@@ -60,4 +60,4 @@ const fabricShowcaseSchema = new mongoose.Schema(
   { timestamps: true }
 );
 
-export const FabricShowcase = mongoose.model('FabricShowcase', fabricShowcaseSchema);
+export const FabricShowcase = mongoose.models.FabricShowcase || mongoose.model('FabricShowcase', fabricShowcaseSchema);

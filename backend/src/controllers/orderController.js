@@ -464,11 +464,25 @@ export const updateOrderStatus = asyncHandler(async (req, res) => {
       await commitOrderStockDeduction(order, req.user._id, session);
     }
 
+    let addCharity = false;
+    if (status === 'confirmed' && !order.charityCounted) {
+      order.charityCounted = true;
+      addCharity = true;
+    }
+
     if (status === 'cancelled' && !order.stockRestored) {
       await restoreOrderStock(order, req.user._id, 'restock', session);
     }
 
     await order.save({ session });
+
+    if (addCharity) {
+      await Settings.findOneAndUpdate(
+        { key: 'default' },
+        { $inc: { charityTotal: 10 } },
+        { upsert: true, session }
+      );
+    }
   });
 
   await recordAuditLog({

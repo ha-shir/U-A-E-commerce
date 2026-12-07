@@ -27,7 +27,10 @@ export default function Header() {
     setIsSearchOpen,
     liveCategories,
     liveCategoryList,
+    liveSettings,
   } = useStore();
+
+  const charityTotal = Number(liveSettings?.charityTotal) || 0;
 
   const isAdmin = Boolean(user && ['staff', 'super_admin'].includes(user.role));
   const firstName = user?.name ? user.name.trim().split(' ')[0] : '';
@@ -111,6 +114,10 @@ export default function Header() {
               {[0, 1].map((dup) => (
                 <div key={dup} className="flex items-center gap-8 pr-8">
                   <span className="font-semibold">NEW ARRIVALS</span>
+                  <span aria-hidden="true">•</span>
+                  <span className="font-semibold text-[#E2C693]">
+                    CHARITY FUND: ₹{charityTotal.toLocaleString('en-IN')}
+                  </span>
                   <span aria-hidden="true">•</span>
                   <span>{siteConfig.announcement.text}</span>
                   <span aria-hidden="true">•</span>
@@ -660,14 +667,6 @@ export default function Header() {
 
                 {/* Editorial Quick Links */}
                 <div className="pt-3 border-t border-[#E9DFD1] space-y-1">
-                  <Link
-                    to="/collections/fabrics?subcategory=dyeable-fabrics"
-                    onClick={() => setMobileMenuOpen(false)}
-                    className="flex items-center justify-between py-2 px-2 text-xs tracking-[0.16em] uppercase text-[#651728] font-medium"
-                  >
-                    <span>The Dyeable Edit</span>
-                    <ArrowRight className="w-3.5 h-3.5" />
-                  </Link>
                   <Link
                     to="/about"
                     onClick={() => setMobileMenuOpen(false)}

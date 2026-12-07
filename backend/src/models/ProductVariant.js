@@ -32,4 +32,4 @@ const productVariantSchema = new mongoose.Schema(
 
 productVariantSchema.index({ product: 1, combinationKey: 1 }, { unique: true });
 
-export const ProductVariant = mongoose.model('ProductVariant', productVariantSchema);
+export const ProductVariant = mongoose.models.ProductVariant || mongoose.model('ProductVariant', productVariantSchema);

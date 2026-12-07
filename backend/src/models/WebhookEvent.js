@@ -17,4 +17,4 @@ const webhookEventSchema = new mongoose.Schema(
   { timestamps: true }
 );
 
-export const WebhookEvent = mongoose.model('WebhookEvent', webhookEventSchema);
+export const WebhookEvent = mongoose.models.WebhookEvent || mongoose.model('WebhookEvent', webhookEventSchema);

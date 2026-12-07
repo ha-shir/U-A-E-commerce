@@ -1,4 +1,5 @@
 import { WhatsappEnquiry } from '../models/WhatsappEnquiry.js';
+import { Settings } from '../models/Settings.js';
 import { sendSuccess, ApiError } from '../utils/apiResponse.js';
 
 export async function createWhatsappEnquiry(req, res, next) {
@@ -76,15 +77,27 @@ export async function updateWhatsappEnquiryStatus(req, res, next) {
     if (!allowed.includes(status)) {
       throw new ApiError(400, 'Invalid booking status', 'VALIDATION_ERROR');
     }
-    const updated = await WhatsappEnquiry.findByIdAndUpdate(
-      req.params.id,
-      { status, isRead: true },
-      { new: true }
-    ).lean();
-    if (!updated) {
+    const existing = await WhatsappEnquiry.findById(req.params.id);
+    if (!existing) {
       throw new ApiError(404, 'Enquiry not found', 'NOT_FOUND');
     }
-    return sendSuccess(res, { enquiry: updated }, 'Status updated');
+    const shouldAddCharity = status === 'confirmed' && !existing.charityCounted;
+    existing.status = status;
+    existing.isRead = true;
+    if (shouldAddCharity) {
+      existing.charityCounted = true;
+    }
+    await existing.save();
+
+    if (shouldAddCharity) {
+      await Settings.findOneAndUpdate(
+        { key: 'default' },
+        { $inc: { charityTotal: 10 } },
+        { upsert: true }
+      );
+    }
+
+    return sendSuccess(res, { enquiry: existing.toObject() }, 'Status updated');
   } catch (err) {
     return next(err);
   }

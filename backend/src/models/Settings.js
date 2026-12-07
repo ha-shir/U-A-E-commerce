@@ -44,6 +44,7 @@ const settingsSchema = new mongoose.Schema(
       razorpay: { type: Boolean, default: false },
     },
     reviewsEnabled: { type: Boolean, default: true },
+    charityTotal: { type: Number, default: 0, min: 0 },
     privacyPolicy: {
       type: String,
       default: 'We collect only the contact and order details required to fulfill studio enquiries and deliveries.',
@@ -69,4 +70,4 @@ const settingsSchema = new mongoose.Schema(
   { timestamps: true }
 );
 
-export const Settings = mongoose.model('Settings', settingsSchema);
+export const Settings = mongoose.models.Settings || mongoose.model('Settings', settingsSchema);

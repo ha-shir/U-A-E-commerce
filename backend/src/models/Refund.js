@@ -19,4 +19,4 @@ const refundSchema = new mongoose.Schema(
   { timestamps: true }
 );
 
-export const Refund = mongoose.model('Refund', refundSchema);
+export const Refund = mongoose.models.Refund || mongoose.model('Refund', refundSchema);

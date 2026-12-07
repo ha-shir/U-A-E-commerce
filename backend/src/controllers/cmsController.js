@@ -119,6 +119,7 @@ export const getPublicSettings = asyncHandler(async (_req, res) => {
       taxRatePercent: obj.taxRatePercent,
       paymentMethods: obj.paymentMethods,
       reviewsEnabled: obj.reviewsEnabled,
+      charityTotal: Number(obj.charityTotal) || 0,
       privacyPolicy: obj.privacyPolicy,
       termsConditions: obj.termsConditions,
       shippingPolicy: obj.shippingPolicy,

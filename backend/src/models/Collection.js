@@ -19,4 +19,4 @@ const collectionSchema = new mongoose.Schema(
   { timestamps: true }
 );
 
-export const Collection = mongoose.model('Collection', collectionSchema);
+export const Collection = mongoose.models.Collection || mongoose.model('Collection', collectionSchema);

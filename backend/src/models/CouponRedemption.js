@@ -11,4 +11,4 @@ const couponRedemptionSchema = new mongoose.Schema(
   { timestamps: true }
 );
 
-export const CouponRedemption = mongoose.model('CouponRedemption', couponRedemptionSchema);
+export const CouponRedemption = mongoose.models.CouponRedemption || mongoose.model('CouponRedemption', couponRedemptionSchema);
