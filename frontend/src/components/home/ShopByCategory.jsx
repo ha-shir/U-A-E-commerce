@@ -36,10 +36,13 @@ export default function ShopByCategory() {
         };
       });
   }, [liveCategories]);
+  const hasMoreThanFour = displayCategories.length > 4;
+  const hasMoreThanEight = displayCategories.length > 8;
+
   return (
-    <section className="py-16 sm:py-20 lg:py-24 bg-[#FCFAF7]">
+    <section className="py-12 sm:py-16 lg:py-20 bg-[#FCFAF7]">
       <div className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-10">
-        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-10 lg:mb-12">
+        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-8 lg:mb-10">
           <div>
             <p className="text-[11px] uppercase tracking-[0.22em] text-[#651728] font-semibold mb-2">
               Curated Departments
@@ -53,19 +56,29 @@ export default function ShopByCategory() {
           </p>
         </div>
 
-        {/* Mobile/Tablet: Horizontal side-scroll | Desktop: 4-column grid */}
-        <div className="flex lg:grid lg:grid-cols-4 gap-4 sm:gap-6 lg:gap-7 overflow-x-auto lg:overflow-visible snap-x snap-mandatory pb-2 lg:pb-0 -mx-4 px-4 sm:-mx-6 sm:px-6 lg:mx-0 lg:px-0 [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden">
+        {/* Mobile: 2-row compact cards + horizontal scroll when > 4 | Desktop: smaller cards, max 2 rows + horizontal scroll when > 8 */}
+        <div
+          className={`grid gap-3.5 sm:gap-5 lg:gap-6 ${
+            hasMoreThanFour
+              ? 'grid-rows-2 grid-flow-col auto-cols-[46%] sm:auto-cols-[31%] overflow-x-auto snap-x snap-mandatory pb-2 -mx-4 px-4 sm:-mx-6 sm:px-6 [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden'
+              : 'grid-cols-2'
+          } ${
+            hasMoreThanEight
+              ? 'lg:grid-rows-2 lg:grid-flow-col lg:auto-cols-[23%] lg:overflow-x-auto lg:snap-x lg:snap-mandatory lg:pb-2 lg:mx-0 lg:px-0'
+              : 'lg:grid-rows-none lg:grid-flow-row lg:grid-cols-4 lg:overflow-visible lg:pb-0 lg:mx-0 lg:px-0'
+          }`}
+        >
           {displayCategories.map((cat, idx) => (
             <motion.div
               key={cat.id}
-              initial={{ opacity: 0, y: 22 }}
+              initial={{ opacity: 0, y: 18 }}
               whileInView={{ opacity: 1, y: 0 }}
               viewport={{ once: true, amount: 'some' }}
-              transition={{ duration: 0.48, delay: idx * 0.07, ease: [0.22, 1, 0.36, 1] }}
-              className="w-[62vw] sm:w-[44vw] md:w-[32vw] lg:w-auto shrink-0 snap-start"
+              transition={{ duration: 0.45, delay: idx * 0.05, ease: [0.22, 1, 0.36, 1] }}
+              className="snap-start"
             >
               <Link to={`/collections/${cat.slug}`} className="group block">
-                <div className="relative aspect-[3/4] w-full overflow-hidden rounded-[8px] bg-[#E9DFD1]/50 mb-3.5">
+                <div className="relative aspect-[4/4.2] lg:aspect-square w-full overflow-hidden rounded-[8px] bg-[#E9DFD1]/50 mb-2.5">
                   <img
                     src={cat.image}
                     alt={cat.name}
@@ -74,11 +87,11 @@ export default function ShopByCategory() {
                   />
                   <div className="absolute inset-0 bg-[#111111]/0 group-hover:bg-[#111111]/5 transition-colors duration-300" />
                 </div>
-                <div className="flex items-center justify-between border-b border-[#C5B6A5]/60 pb-2.5 group-hover:border-[#111111] transition-colors">
-                  <h3 className="font-serif text-xl sm:text-2xl text-[#292622] group-hover:text-[#111111] transition-colors">
+                <div className="flex items-center justify-between border-b border-[#C5B6A5]/60 pb-2 group-hover:border-[#111111] transition-colors">
+                  <h3 className="font-serif text-lg sm:text-xl text-[#292622] group-hover:text-[#111111] transition-colors truncate pr-2">
                     {cat.name}
                   </h3>
-                  <ArrowRight className="w-4 h-4 stroke-[1.5] text-[#292622]/70 group-hover:text-[#111111] group-hover:translate-x-1 transition-all" />
+                  <ArrowRight className="w-4 h-4 stroke-[1.5] text-[#292622]/70 group-hover:text-[#111111] group-hover:translate-x-1 transition-all shrink-0" />
                 </div>
               </Link>
             </motion.div>

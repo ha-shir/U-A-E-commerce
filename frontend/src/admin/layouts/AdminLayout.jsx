@@ -7,11 +7,9 @@ import {
   Package,
   FolderTree,
   Layers,
-  Boxes,
   ShoppingCart,
   Users,
   CreditCard,
-  BarChart3,
   Settings,
   Image,
   Quote,
@@ -28,11 +26,9 @@ const navItems = [
   { to: '/admin/collections', label: 'Collections', icon: Layers },
   { to: '/admin/banners', label: 'Hero Banners', icon: Image },
   { to: '/admin/testimonials', label: 'Testimonials', icon: Quote },
-  { to: '/admin/inventory', label: 'Inventory', icon: Boxes },
   { to: '/admin/orders', label: 'Orders', icon: ShoppingCart },
   { to: '/admin/customers', label: 'Customers', icon: Users },
   { to: '/admin/payments', label: 'Payments', icon: CreditCard },
-  { to: '/admin/reports', label: 'Reports', icon: BarChart3 },
   { to: '/admin/settings', label: 'Settings', icon: Settings },
 ];
 

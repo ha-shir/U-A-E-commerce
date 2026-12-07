@@ -69,6 +69,15 @@ export default function Header() {
   }, [mobileMenuOpen]);
 
   const dynamicCategories = useMemo(() => {
+    const CORE_ORDER = {
+      lace: 1,
+      laces: 1,
+      lining: 2,
+      fabrics: 3,
+      fabric: 3,
+      accessories: 4,
+      accessory: 4,
+    };
     const IMAGE_MAP = {
       lace: '/images/cat-laces.jpg',
       laces: '/images/cat-laces.jpg',
@@ -78,20 +87,36 @@ export default function Header() {
       accessories: '/images/cat-accessories.jpg',
       accessory: '/images/cat-accessories.jpg',
     };
-    return (liveCategories || []).map((cat) => {
-      const subs = (liveCategoryList || [])
-        .filter((c) => c.parentCategory === cat._id)
-        .map((c) => ({ id: c.slug, name: c.name }));
-      const slugKey = cat.slug?.toLowerCase();
-      return {
-        id: cat._id || cat.slug,
-        slug: cat.slug,
-        name: cat.name,
-        description: cat.description || '',
-        image: cat.image?.url || IMAGE_MAP[slugKey] || '/images/cat-fabrics.jpg',
-        subcategories: subs,
-      };
-    });
+    return (liveCategories || [])
+      .filter((cat) => {
+        const slugKey = (cat.slug || '').toLowerCase().trim();
+        return CORE_ORDER[slugKey] !== undefined;
+      })
+      .sort((a, b) => {
+        const oa = CORE_ORDER[(a.slug || '').toLowerCase().trim()] || 99;
+        const ob = CORE_ORDER[(b.slug || '').toLowerCase().trim()] || 99;
+        return oa - ob;
+      })
+      .map((cat) => {
+        const subs = (liveCategoryList || [])
+          .filter((c) => {
+            const parentId =
+              typeof c.parentCategory === 'object' && c.parentCategory !== null
+                ? c.parentCategory._id
+                : c.parentCategory;
+            return parentId && String(parentId) === String(cat._id) && c.isActive !== false;
+          })
+          .map((c) => ({ id: c.slug, name: c.name }));
+        const slugKey = (cat.slug || '').toLowerCase().trim();
+        return {
+          id: cat._id || cat.slug,
+          slug: cat.slug,
+          name: cat.name,
+          description: cat.description || '',
+          image: cat.image?.url || IMAGE_MAP[slugKey] || '/images/cat-fabrics.jpg',
+          subcategories: subs,
+        };
+      });
   }, [liveCategories, liveCategoryList]);
 
   const activeCategoryObj = useMemo(() => {
