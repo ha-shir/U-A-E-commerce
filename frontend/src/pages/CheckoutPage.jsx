@@ -167,7 +167,18 @@ export default function CheckoutPage() {
     const colorHex = item.color?.hex || item.product?.colorHex || '';
 
     const extraLines = [
-      ...(discount > 0 ? [`• Coupon (${appliedCoupon.code}): -${formatPrice(discount)}`] : []),
+      ...(appliedCoupon && discount > 0
+        ? [
+            `• Coupon Code Applied: ${appliedCoupon.code} (${
+              appliedCoupon.type === 'percentage'
+                ? `${appliedCoupon.value}% OFF`
+                : `₹${appliedCoupon.value} OFF`
+            })`,
+            `• Coupon Discount: -${formatPrice(discount)}`,
+          ]
+        : form.couponCode.trim()
+          ? [`• Coupon Code: ${form.couponCode.trim().toUpperCase()}`]
+          : []),
       `• Shipping: ${shipping === 0 ? 'Complimentary' : formatPrice(shipping)}`,
       `• Final Payable Total: ${formatPrice(estimatedTotal)}`,
       '',
@@ -236,7 +247,7 @@ export default function CheckoutPage() {
         customerPhone: form.customerPhone.trim(),
         location: `${form.city.trim()}, ${form.state.trim()}`,
         shippingAddress: fullAddressText,
-        couponCode: appliedCoupon?.code || '',
+        couponCode: appliedCoupon?.code || form.couponCode.trim().toUpperCase() || '',
         discountAmount: discount,
         shippingAmount: shipping,
         totalAmount: estimatedTotal,
