@@ -29,6 +29,7 @@ export default function BagDrawer() {
       unitPriceFormatted: formatPrice(item.product.price),
       lineTotalFormatted: formatPrice(item.product.price * item.quantity),
       colorName: item.color?.name || 'Standard',
+      colorHex: item.color?.hex || item.product?.colorHex || '',
     });
     return `https://wa.me/${waNumber}?text=${encodeURIComponent(message)}`;
   };

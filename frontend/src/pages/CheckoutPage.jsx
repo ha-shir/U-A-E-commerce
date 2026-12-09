@@ -6,7 +6,7 @@ import { useStore } from '../context/StoreContext';
 import { siteConfig } from '../data/siteConfig';
 import { apiRequest } from '../services/api';
 import { usePageMeta } from '../hooks/usePageMeta';
-import { buildProductPreviewWhatsAppMessage, resolvePublicUrl } from '../utils/whatsappPayment';
+import { buildPaymentWhatsAppLines, buildProductPreviewWhatsAppMessage, resolvePublicUrl } from '../utils/whatsappPayment';
 
 export default function CheckoutPage() {
   usePageMeta('Checkout', 'Complete your bespoke textile order.');
@@ -145,6 +145,24 @@ export default function CheckoutPage() {
     const unitLabel = getUnitLabel(item.product.sellingUnit, item.quantity);
     const lineTotal = item.product.price * item.quantity;
     const colorName = item.color?.name || 'Standard';
+    const colorHex = item.color?.hex || item.product?.colorHex || '';
+
+    const extraLines = [
+      ...(discount > 0 ? [`• Coupon (${appliedCoupon.code}): -${formatPrice(discount)}`] : []),
+      `• Shipping: ${shipping === 0 ? 'Complimentary' : formatPrice(shipping)}`,
+      `• Final Payable Total: ${formatPrice(estimatedTotal)}`,
+      '',
+      'CUSTOMER & DELIVERY DETAILS',
+      `• Name: ${form.customerName.trim()}`,
+      `• Phone: ${form.customerPhone.trim()}`,
+      `• Email: ${form.customerEmail.trim()}`,
+      `• Address: ${form.line1.trim()}${form.line2.trim() ? `, ${form.line2.trim()}` : ''}`,
+      `• City: ${form.city.trim()}`,
+      `• State: ${form.state.trim()}`,
+      `• Pincode: ${form.pincode.trim()}`,
+      ...buildPaymentWhatsAppLines(liveSettings, estimatedTotal, siteConfig.brandName),
+    ];
+
     const message = buildProductPreviewWhatsAppMessage({
       product: item.product,
       quantity: item.quantity,
@@ -152,6 +170,8 @@ export default function CheckoutPage() {
       unitPriceFormatted: formatPrice(item.product.price),
       lineTotalFormatted: formatPrice(lineTotal),
       colorName,
+      colorHex,
+      extraLines,
     });
     return `https://wa.me/${whatsappNumber}?text=${encodeURIComponent(message)}`;
   };

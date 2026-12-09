@@ -41,17 +41,17 @@ export function getProductImageUrl(product, color = null, activeIdx = 0) {
 }
 
 export function getProductPageUrl(product) {
-  const slug = product?.slug || '';
-  if (!slug) return '';
-  return `${getPublicSiteOrigin()}/products/${encodeURIComponent(slug)}`;
+  const slugOrId = product?.slug || product?._id || product?.id || '';
+  if (!slugOrId) return '';
+  return `${getPublicSiteOrigin()}/product/${encodeURIComponent(slugOrId)}`;
 }
 
 export function getProductShareUrl(product, colorName = '') {
-  const slug = product?.slug || '';
-  if (!slug) return '';
+  const slugOrId = product?.slug || product?._id || product?.id || '';
+  if (!slugOrId) return '';
   const query =
     colorName && colorName !== 'Standard' ? `?color=${encodeURIComponent(colorName)}` : '';
-  return `${getPublicSiteOrigin()}/products/${encodeURIComponent(slug)}${query}`;
+  return `${getPublicSiteOrigin()}/product/${encodeURIComponent(slugOrId)}${query}`;
 }
 
 export function buildProductPreviewWhatsAppMessage({
@@ -61,16 +61,25 @@ export function buildProductPreviewWhatsAppMessage({
   unitPriceFormatted,
   lineTotalFormatted,
   colorName = 'Standard',
+  colorHex = '',
+  extraLines = [],
 }) {
   const shareUrl = getProductShareUrl(product, colorName);
+  const colorDisplay = colorHex
+    ? `${colorName || 'Standard'} (${colorHex})`
+    : colorName || 'Standard';
+
   return [
     "Hi U & A Creations, I'm interested in this product:",
     '',
     `• Product: ${product?.name || 'Product'}`,
-    `• Color: ${colorName || 'Standard'}`,
+    ...(product?.sku ? [`• Product Code (SKU): ${product.sku}`] : []),
+    `• Color: ${colorDisplay}`,
+    ...(product?.material ? [`• Material: ${product.material}`] : []),
     `• Quantity: ${quantity} ${unitLabel}`,
     `• Price: ${unitPriceFormatted} / ${product?.sellingUnit || 'meter'}`,
     `• Total: ${lineTotalFormatted}`,
+    ...extraLines,
     ...(shareUrl ? ['', '• Product Link:', shareUrl] : []),
     '',
     'Please share more details.',

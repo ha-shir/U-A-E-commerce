@@ -324,6 +324,7 @@ function StorefrontShell() {
           <Routes>
             <Route path="/" element={<HomePage />} />
             <Route path="/collections/:category" element={<CollectionPage />} />
+            <Route path="/product/:slug" element={<ProductDetailPage />} />
             <Route path="/products/:slug" element={<ProductDetailPage />} />
             <Route path="/checkout" element={<CheckoutPage />} />
             <Route path="/account" element={<AccountPage />} />

@@ -251,6 +251,8 @@ export default function ProductsPage() {
     setImageUrlInput('');
     setImageUrlError('');
     setPendingPreviews([]);
+    setVariantUrlInputs({});
+    setUploadingVariantIdx(null);
     setForm(INITIAL_FORM);
     setModalOpen(true);
   };
@@ -262,16 +264,48 @@ export default function ProductsPage() {
     setImageUrlInput('');
     setImageUrlError('');
     setPendingPreviews([]);
+    setVariantUrlInputs({});
+    setUploadingVariantIdx(null);
+
+    const normalizeImgList = (list) =>
+      (Array.isArray(list) ? list : [])
+        .map((im, idx) => {
+          const url = typeof im === 'string' ? im : im?.url || '';
+          if (!url) return null;
+          return {
+            url,
+            publicId: typeof im === 'object' && im ? im.publicId || '' : '',
+            isPrimary: typeof im === 'object' && im ? Boolean(im.isPrimary) : idx === 0,
+            order: typeof im === 'object' && im && im.order !== undefined ? im.order : idx,
+          };
+        })
+        .filter(Boolean);
+
+    const normalizedMainImages = normalizeImgList(p.images);
+    let normalizedColorVariants = Array.isArray(p.colorVariants)
+      ? p.colorVariants.map((cv) => ({
+          name: cv.name || '',
+          hex: cv.hex || '#651728',
+          images: normalizeImgList(cv.images),
+        }))
+      : [];
+
+    if (normalizedColorVariants.length === 0 && (p.color || normalizedMainImages.length > 0)) {
+      if (p.color) {
+        normalizedColorVariants = [
+          {
+            name: p.color,
+            hex: p.colorHex || '#651728',
+            images: normalizedMainImages,
+          },
+        ];
+      }
+    }
+
     const selectedCategoryId = p.subcategory?._id || p.subcategory || p.mainCategory?._id || p.mainCategory || '';
     setForm({
-      images: p.images || [],
-      colorVariants: Array.isArray(p.colorVariants)
-        ? p.colorVariants.map((cv) => ({
-            name: cv.name || '',
-            hex: cv.hex || '#651728',
-            images: Array.isArray(cv.images) ? cv.images : [],
-          }))
-        : [],
+      images: normalizedMainImages,
+      colorVariants: normalizedColorVariants,
       name: p.name || '',
       categoryId: selectedCategoryId,
       regularPrice: p.regularPrice ?? '',
@@ -367,6 +401,13 @@ export default function ProductsPage() {
         isPrimary: i === 0,
         order: i,
       }));
+
+    const unnamedWithPhotos = (form.colorVariants || []).some(
+      (cv) => !(cv.name || '').trim() && Array.isArray(cv.images) && cv.images.length > 0
+    );
+    if (unnamedWithPhotos) {
+      return setFormError('Please enter a Color Name for each color variant that has photos.');
+    }
 
     const sanitizedColorVariants = (form.colorVariants || [])
       .filter((cv) => (cv.name || '').trim().length > 0)
@@ -1053,7 +1094,7 @@ export default function ProductsPage() {
                             className="relative aspect-[3/4] border border-[#282521]/15 bg-[#F8F5EF] overflow-hidden group"
                           >
                             <img
-                              src={img.url}
+                              src={typeof img === 'string' ? img : img?.url}
                               alt=""
                               className="w-full h-full object-cover"
                             />

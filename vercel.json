@@ -25,14 +25,13 @@
       }
     },
     {
-      "source": "/products/:slug",
-      "has": [
-        {
-          "type": "header",
-          "key": "user-agent",
-          "value": ".*(WhatsApp|facebookexternalhit|Facebot|Twitterbot|TelegramBot|Slackbot|Discordbot|LinkedInBot|Applebot).*"
-        }
-      ],
+      "source": "/product/:slug*",
+      "destination": {
+        "service": "backend"
+      }
+    },
+    {
+      "source": "/products/:slug*",
       "destination": {
         "service": "backend"
       }

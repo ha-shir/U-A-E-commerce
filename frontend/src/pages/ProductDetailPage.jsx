@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef } from 'react';
-import { useParams, Link, useNavigate } from 'react-router-dom';
+import { useParams, Link, useNavigate, useLocation } from 'react-router-dom';
 import { Minus, Plus, Heart, Maximize2, MessageCircle, Check, ChevronLeft, ChevronRight, ZoomIn, ZoomOut, RotateCcw, X } from 'lucide-react';
 import { siteConfig } from '../data/siteConfig';
 import { useStore } from '../context/StoreContext';
@@ -43,6 +43,7 @@ function mapApiProduct(p) {
 
 export default function ProductDetailPage() {
   const { slug } = useParams();
+  const location = useLocation();
   const [product, setProduct] = useState(() => {
     const cached = getCachedData(`/products/${slug}`);
     return cached?.product ? mapApiProduct(cached.product) : null;
@@ -118,12 +119,18 @@ export default function ProductDetailPage() {
 
   useEffect(() => {
     if (product) {
+      const requestedColor = new URLSearchParams(location.search).get('color');
+      const matched = requestedColor
+        ? (product.colors || []).find(
+            (c) => (c.name || '').toLowerCase() === requestedColor.trim().toLowerCase()
+          )
+        : null;
       setActiveImageIdx(0);
-      setSelectedColor(product.colors?.[0] || null);
+      setSelectedColor(matched || product.colors?.[0] || null);
       setQuantity(product.minOrderQty || 1);
       setLightboxOpen(false);
     }
-  }, [product]);
+  }, [product, location.search]);
 
   useEffect(() => {
     setLightboxZoom(1);
@@ -210,6 +217,7 @@ export default function ProductDetailPage() {
       unitPriceFormatted: formatPrice(product.price),
       lineTotalFormatted: formatPrice(totalPrice),
       colorName: selectedColor?.name || product.color || 'Standard',
+      colorHex: selectedColor?.hex || product.colorHex || '',
     })
   )}`;
 
@@ -341,6 +349,59 @@ export default function ProductDetailPage() {
                   <img src={img} alt={`${product.name} view ${idx + 1}`} className="w-full h-full object-cover" />
                 </button>
               ))}
+            </div>
+          )}
+
+          {/* Flipkart / Meesho Style Color Variant Thumbnails Under Product Image */}
+          {product.colors?.length > 0 && (
+            <div className="pt-2 border-t border-[#282521]/10 space-y-2.5">
+              <p className="text-[11px] uppercase tracking-[0.16em] text-[#282521]/70">
+                Available Colors ({product.colors.length}):{' '}
+                <span className="text-[#282521] font-semibold">{selectedColor?.name}</span>
+              </p>
+              <div className="flex items-stretch gap-2.5 overflow-x-auto pb-1">
+                {product.colors.map((c) => {
+                  const isSelected = selectedColor?.name === c.name;
+                  const thumb = c.images?.[0] || product.images?.[0];
+                  return (
+                    <button
+                      key={`gallery-color-${c.name}`}
+                      type="button"
+                      onClick={() => {
+                        setSelectedColor(c);
+                        setActiveImageIdx(0);
+                      }}
+                      className={`shrink-0 w-16 sm:w-[72px] p-1 border text-center transition-all cursor-pointer bg-[#FCFAF7] ${
+                        isSelected
+                          ? 'border-[#651728] ring-1 ring-[#651728] bg-[#FDF9F4]'
+                          : 'border-[#282521]/18 hover:border-[#282521]/45'
+                      }`}
+                    >
+                      <div className="w-full aspect-[4/5] overflow-hidden bg-[#E4D7C5]/35 mb-1">
+                        {thumb ? (
+                          <img
+                            src={thumb}
+                            alt={c.name}
+                            className="w-full h-full object-cover"
+                          />
+                        ) : (
+                          <span
+                            className="block w-full h-full"
+                            style={{ backgroundColor: c.hex || '#F4EFE6' }}
+                          />
+                        )}
+                      </div>
+                      <span className="flex items-center justify-center gap-1 text-[10px] font-medium text-[#282521] truncate px-0.5">
+                        <span
+                          className="w-2 h-2 rounded-full border border-[#282521]/25 shrink-0"
+                          style={{ backgroundColor: c.hex || '#F4EFE6' }}
+                        />
+                        <span className="truncate">{c.name}</span>
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
             </div>
           )}
 

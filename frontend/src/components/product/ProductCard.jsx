@@ -1,3 +1,4 @@
+import { useState, useMemo } from 'react';
 import { Link } from 'react-router-dom';
 import { Heart, ShoppingCart } from 'lucide-react';
 import { useStore } from '../../context/StoreContext';
@@ -45,14 +46,48 @@ export default function ProductCard({ product }) {
   const productId = product.id || product._id;
   const wishlisted = isInWishlist(productId);
 
+  const colorSwatches = useMemo(() => {
+    if (Array.isArray(product.colorVariants) && product.colorVariants.length > 0) {
+      return product.colorVariants.map((cv) => ({
+        name: cv.name,
+        hex: cv.hex || '#F4EFE6',
+        images: (cv.images || [])
+          .map((img) => (typeof img === 'string' ? img : img?.url))
+          .filter(Boolean),
+      }));
+    }
+    if (Array.isArray(product.colors) && product.colors.length > 0) {
+      return product.colors.map((c) => ({
+        name: c.name,
+        hex: c.hex || '#F4EFE6',
+        images: (c.images || [])
+          .map((img) => (typeof img === 'string' ? img : img?.url))
+          .filter(Boolean),
+      }));
+    }
+    if (product.color) {
+      return [{ name: product.color, hex: product.colorHex || '#F4EFE6', images: [] }];
+    }
+    return [];
+  }, [product]);
+
+  const [selectedColorIdx, setSelectedColorIdx] = useState(0);
+  const activeSwatch = colorSwatches[selectedColorIdx] || null;
+  const productUrl = activeSwatch?.name
+    ? `/products/${product.slug}?color=${encodeURIComponent(activeSwatch.name)}`
+    : `/products/${product.slug}`;
+
   const rawPrimary =
-    typeof product.images?.[0] === 'string'
+    activeSwatch?.images?.[0] ||
+    (typeof product.images?.[0] === 'string'
       ? product.images[0]
-      : product.images?.[0]?.url || '/images/cat-fabrics.jpg';
+      : product.images?.[0]?.url || '/images/cat-fabrics.jpg');
   const rawSecondary =
-    typeof product.images?.[1] === 'string'
-      ? product.images[1]
-      : product.images?.[1]?.url || '';
+    (activeSwatch?.images?.length > 0
+      ? activeSwatch.images[1] || ''
+      : typeof product.images?.[1] === 'string'
+        ? product.images[1]
+        : product.images?.[1]?.url || '');
 
   const primaryImg = optimizeCloudinaryUrl(rawPrimary);
   const secondaryImg = rawSecondary ? optimizeCloudinaryUrl(rawSecondary) : '';
@@ -73,7 +108,7 @@ export default function ProductCard({ product }) {
     <article className="group flex flex-col w-full h-full rounded-[12px] overflow-hidden bg-[#FFFFFF] border border-[#E9DFD1]/80 shadow-[0_6px_22px_rgba(41,38,34,0.05)] hover:shadow-[0_12px_30px_rgba(41,38,34,0.09)] active:scale-[0.985] transition-all duration-300 ease-out">
       {/* 4:5 Portrait Image Container */}
       <div className="relative aspect-[4/5] w-full overflow-hidden bg-[#F5F0E8]">
-        <Link to={`/products/${product.slug}`} className="block w-full h-full">
+        <Link to={productUrl} className="block w-full h-full">
           <img
             src={primaryImg}
             alt={product.name}
@@ -127,11 +162,54 @@ export default function ProductCard({ product }) {
 
       {/* Card Details */}
       <div className="flex flex-col flex-1 justify-between p-3 sm:p-4 bg-[#FFFFFF] text-left">
-        <Link to={`/products/${product.slug}`} className="block">
-          <h3 className="font-serif text-[15.5px] sm:text-[18px] font-medium leading-[1.3] text-[#292622] line-clamp-2 min-h-[2.6em] group-hover:text-[#111111] transition-colors">
-            {product.name}
-          </h3>
-        </Link>
+        <div>
+          <Link to={productUrl} className="block">
+            <h3 className="font-serif text-[15.5px] sm:text-[18px] font-medium leading-[1.3] text-[#292622] line-clamp-2 min-h-[2.6em] group-hover:text-[#111111] transition-colors">
+              {product.name}
+            </h3>
+          </Link>
+
+          {colorSwatches.length > 0 && (
+            <div className="mt-2 space-y-1">
+              <div className="flex items-center flex-wrap gap-1.5">
+                {colorSwatches.slice(0, 7).map((swatch, idx) => {
+                  const isSelected = idx === selectedColorIdx;
+                  return (
+                    <button
+                      key={`${swatch.name}-${idx}`}
+                      type="button"
+                      onClick={(e) => {
+                        e.preventDefault();
+                        e.stopPropagation();
+                        setSelectedColorIdx(idx);
+                      }}
+                      title={swatch.name}
+                      aria-label={`Select color ${swatch.name}`}
+                      aria-pressed={isSelected}
+                      className={`w-4 h-4 rounded-full transition-all cursor-pointer ${
+                        isSelected
+                          ? 'ring-1 ring-offset-1 ring-[#651728] border border-[#651728] scale-110'
+                          : 'border border-[#282521]/25 hover:scale-110'
+                      }`}
+                      style={{ backgroundColor: swatch.hex || '#F4EFE6' }}
+                    />
+                  );
+                })}
+                {colorSwatches.length > 7 && (
+                  <span className="text-[10px] text-[#292622]/55 pl-0.5">
+                    +{colorSwatches.length - 7}
+                  </span>
+                )}
+              </div>
+              {activeSwatch?.name && (
+                <p className="text-[11px] text-[#292622]/65 truncate">
+                  {activeSwatch.name}
+                  {colorSwatches.length > 1 ? ` · ${colorSwatches.length} Colors` : ''}
+                </p>
+              )}
+            </div>
+          )}
+        </div>
 
         <div className="flex items-center justify-between gap-2 mt-2.5 sm:mt-3 pt-2 border-t border-[#F5F0E8]">
           <div className="flex items-baseline gap-1.5 flex-wrap">
@@ -155,7 +233,7 @@ export default function ProductCard({ product }) {
               addToBag(
                 { ...product, id: productId },
                 product.minOrderQty || product.minOrderQuantity || 1,
-                product.colors?.[0]
+                activeSwatch || product.colors?.[0]
               )
             }
             aria-label={`Add ${product.name} to bag`}
