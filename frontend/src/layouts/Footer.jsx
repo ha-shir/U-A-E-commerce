@@ -85,6 +85,22 @@ function FacebookIcon({ className = 'w-3.5 h-3.5' }) {
   );
 }
 
+function PinterestIcon({ className = 'w-3.5 h-3.5' }) {
+  return (
+    <svg viewBox="0 0 24 24" fill="currentColor" className={className} aria-hidden="true">
+      <path d="M12 2C6.48 2 2 6.48 2 12c0 4.24 2.65 7.86 6.39 9.29-.09-.78-.17-1.98.04-2.83.18-.77 1.18-5.01 1.18-5.01s-.3-.6-.3-1.49c0-1.4.81-2.44 1.82-2.44.86 0 1.27.64 1.27 1.41 0 .86-.55 2.15-.83 3.34-.24 1 .5 1.81 1.48 1.81 1.78 0 3.14-1.88 3.14-4.59 0-2.4-1.72-4.08-4.18-4.08-2.85 0-4.52 2.14-4.52 4.35 0 .86.33 1.78.75 2.28.08.1.09.19.07.29-.08.31-.25 1-.28 1.14-.04.18-.15.22-.34.13-1.25-.58-2.03-2.41-2.03-3.88 0-3.16 2.3-6.06 6.62-6.06 3.48 0 6.18 2.48 6.18 5.79 0 3.46-2.18 6.24-5.21 6.24-1.02 0-1.98-.53-2.31-1.15l-.63 2.39c-.23.87-.84 1.97-1.25 2.64.94.29 1.94.45 2.98.45 5.52 0 10-4.48 10-10S17.52 2 12 2z" />
+    </svg>
+  );
+}
+
+function YoutubeIcon({ className = 'w-3.5 h-3.5' }) {
+  return (
+    <svg viewBox="0 0 24 24" fill="currentColor" className={className} aria-hidden="true">
+      <path d="M23.5 6.19a3.02 3.02 0 0 0-2.12-2.14C19.5 3.5 12 3.5 12 3.5s-7.5 0-9.38.55A3.02 3.02 0 0 0 .5 6.19 31.6 31.6 0 0 0 0 12a31.6 31.6 0 0 0 .5 5.81 3.02 3.02 0 0 0 2.12 2.14c1.88.55 9.38.55 9.38.55s7.5 0 9.38-.55a3.02 3.02 0 0 0 2.12-2.14A31.6 31.6 0 0 0 24 12a31.6 31.6 0 0 0-.5-5.81zM9.75 15.02V8.98L15.5 12l-5.75 3.02z" />
+    </svg>
+  );
+}
+
 const ATELIER_PROMISES = [
   { icon: Scissors, label: 'Cut-to-Order Yardage' },
   { icon: Sparkles, label: 'Curated Natural Textiles' },
@@ -137,6 +153,8 @@ export default function Footer() {
                 >
                   {lower.includes('instagram') && <InstagramIcon className="w-3.5 h-3.5 text-[#651728]" />}
                   {lower.includes('facebook') && <FacebookIcon className="w-3.5 h-3.5 text-[#651728]" />}
+                  {lower.includes('pinterest') && <PinterestIcon className="w-3.5 h-3.5 text-[#651728]" />}
+                  {lower.includes('youtube') && <YoutubeIcon className="w-3.5 h-3.5 text-[#651728]" />}
                   {lower.includes('whatsapp') && <MessageCircle className="w-3.5 h-3.5 text-[#651728]" />}
                   <span>{s.label}</span>
                   <ArrowUpRight className="w-3 h-3 opacity-70" />

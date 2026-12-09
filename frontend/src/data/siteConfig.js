@@ -28,7 +28,8 @@ export const siteConfig = {
   social: [
     { label: 'Instagram', href: 'https://www.instagram.com/u_a_creations_by_angel_rose?gwpx=NWRrc256YXFyemJ6' },
     { label: 'Facebook', href: 'https://www.facebook.com/share/1CUFYXA79U/' },
-    { label: 'Pinterest', href: 'https://pinterest.com' },
+    { label: 'Pinterest', href: 'https://pin.it/1JytXSmcB' },
+    { label: 'YouTube', href: 'https://youtube.com/@u_a_creations_by_angel_rose?si=ItrTssec8rZgLgfm' },
     { label: 'WhatsApp', href: 'https://wa.me/919544233917' },
   ],
   heroSlides: [
