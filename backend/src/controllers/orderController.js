@@ -377,10 +377,22 @@ export const createOrder = asyncHandler(async (req, res) => {
 export const getMyOrders = asyncHandler(async (req, res) => {
   const orders = await Order.find({ user: req.user._id }).sort({ createdAt: -1 });
   return sendSuccess(res, {
-    orders: orders.map((o) => ({
-      ...o.toObject(),
-      total: fromMinorUnits(o.totalMinor),
-    })),
+    orders: orders.map((o) => {
+      const obj = o.toObject();
+      return {
+        ...obj,
+        subtotal: fromMinorUnits(obj.subtotalMinor),
+        discount: fromMinorUnits(obj.discountMinor),
+        shipping: fromMinorUnits(obj.shippingMinor),
+        total: fromMinorUnits(obj.totalMinor),
+        items: (obj.items || []).map((it) => ({
+          ...it,
+          quantity: fromScaledQty(it.quantityScaled),
+          unitPrice: fromMinorUnits(it.unitPriceMinor),
+          lineTotal: fromMinorUnits(it.lineTotalMinor),
+        })),
+      };
+    }),
   });
 });
 

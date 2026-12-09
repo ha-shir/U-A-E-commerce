@@ -6,7 +6,7 @@ import { useStore } from '../context/StoreContext';
 import { siteConfig } from '../data/siteConfig';
 import { apiRequest } from '../services/api';
 import { usePageMeta } from '../hooks/usePageMeta';
-import { buildPaymentWhatsAppLines, buildProductPreviewWhatsAppMessage, resolvePublicUrl } from '../utils/whatsappPayment';
+import { buildPaymentWhatsAppLines, buildProductPreviewWhatsAppMessage, getProductImageUrl, resolvePublicUrl } from '../utils/whatsappPayment';
 
 export default function CheckoutPage() {
   usePageMeta('Checkout', 'Complete your bespoke textile order.');
@@ -198,7 +198,17 @@ export default function CheckoutPage() {
     setError('');
     setSubmitting(true);
 
-    // Log WhatsApp booking enquiry so Admin Dashboard receives an instant notification
+    // Log WhatsApp booking enquiry so Admin Dashboard & User Orders receive full item details
+    const fullAddressText = [
+      form.line1.trim(),
+      form.line2.trim(),
+      form.city.trim(),
+      form.state.trim(),
+      form.pincode.trim(),
+    ]
+      .filter(Boolean)
+      .join(', ');
+
     apiRequest('/enquiries/whatsapp', {
       method: 'POST',
       body: JSON.stringify({
@@ -206,14 +216,23 @@ export default function CheckoutPage() {
         customerEmail: form.customerEmail.trim(),
         customerPhone: form.customerPhone.trim(),
         location: `${form.city.trim()}, ${form.state.trim()}`,
+        shippingAddress: fullAddressText,
+        couponCode: appliedCoupon?.code || '',
+        discountAmount: discount,
+        shippingAmount: shipping,
         totalAmount: estimatedTotal,
         source: 'checkout',
         items: bag.map((item) => ({
           productId: String(item.product.id || item.product._id || ''),
           productName: item.product.name,
+          productSlug: item.product.slug || '',
+          sku: item.product.sku || '',
+          imageUrl: getProductImageUrl(item.product, item.color),
           quantity: item.quantity,
           unit: item.product.sellingUnit || 'meter',
           colorName: item.color?.name || 'Standard',
+          colorHex: item.color?.hex || item.product?.colorHex || '',
+          unitPrice: item.product.price,
           lineTotal: item.product.price * item.quantity,
         })),
       }),

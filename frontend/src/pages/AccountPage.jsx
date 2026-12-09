@@ -100,19 +100,56 @@ export default function AccountPage() {
       apiRequest('/enquiries/my').catch(() => ({ enquiries: [] })),
     ])
       .then(([ordRes, enqRes]) => {
-        const regularOrders = ordRes?.orders || [];
+        const regularOrders = (ordRes?.orders || []).map((o) => {
+          const addr = o.shippingAddress;
+          const shippingAddressText = addr
+            ? [addr.line1, addr.line2, addr.city, addr.state, addr.pincode]
+                .filter(Boolean)
+                .join(', ')
+            : '';
+          return {
+            ...o,
+            shippingAddressText,
+            items: (o.items || []).map((it) => ({
+              productId: it.product || '',
+              productName: it.productName,
+              productSlug: it.productSlug || '',
+              sku: it.sku || '',
+              imageUrl: it.imageUrl || '',
+              colorName: it.variantLabel || 'Standard',
+              colorHex: '',
+              quantity: it.quantity ?? (it.quantityScaled ? it.quantityScaled / 1000 : 1),
+              unit: it.sellingUnit || 'meter',
+              unitPrice: it.unitPrice ?? (it.unitPriceMinor ? it.unitPriceMinor / 100 : 0),
+              lineTotal: it.lineTotal ?? (it.lineTotalMinor ? it.lineTotalMinor / 100 : 0),
+            })),
+          };
+        });
         const whatsappBookings = (enqRes?.enquiries || []).map((enq) => ({
           _id: enq._id,
           orderNumber: `WA-${String(enq._id).slice(-6).toUpperCase()}`,
           createdAt: enq.createdAt,
           orderStatus: enq.status || 'pending',
+          paymentMethod: 'whatsapp',
+          customerPhone: enq.customerPhone || '',
+          shippingAddressText: enq.shippingAddress || enq.location || '',
+          couponCode: enq.couponCode || '',
+          discount: enq.discountAmount || 0,
+          shipping: enq.shippingAmount || 0,
           total: enq.totalAmount || 0,
           isWhatsappBooking: true,
           items: (enq.items || []).map((it) => ({
+            productId: it.productId || '',
             productName: it.productName,
-            quantity: it.quantity,
-            unit: it.unit,
-            lineTotal: it.lineTotal,
+            productSlug: it.productSlug || '',
+            sku: it.sku || '',
+            imageUrl: it.imageUrl || '',
+            colorName: it.colorName || 'Standard',
+            colorHex: it.colorHex || '',
+            quantity: it.quantity || 1,
+            unit: it.unit || 'meter',
+            unitPrice: it.unitPrice || (it.quantity ? (it.lineTotal || 0) / it.quantity : 0),
+            lineTotal: it.lineTotal || 0,
           })),
         }));
         const merged = [...regularOrders, ...whatsappBookings].sort(
@@ -354,25 +391,44 @@ export default function AccountPage() {
                   </div>
                 ) : (
                   <div className="space-y-3">
-                    {orders.slice(0, 3).map((o) => (
-                      <div
-                        key={o._id}
-                        className="p-4 border border-[#282521]/10 bg-[#F8F5EF] flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs"
-                      >
-                        <div>
-                          <p className="font-serif text-lg text-[#282521]">{o.orderNumber}</p>
-                          <p className="text-[#282521]/65">
-                            {new Date(o.createdAt).toLocaleDateString()} · {o.items?.length} items
-                          </p>
+                    {orders.slice(0, 3).map((o) => {
+                      const firstImg = o.items?.[0]?.imageUrl;
+                      return (
+                        <div
+                          key={o._id}
+                          className="p-4 border border-[#282521]/10 bg-[#F8F5EF] flex items-center justify-between gap-3 text-xs"
+                        >
+                          <div className="flex items-center gap-3 min-w-0">
+                            {firstImg ? (
+                              <img
+                                src={firstImg}
+                                alt={o.items?.[0]?.productName || 'Order item'}
+                                className="w-11 h-14 object-cover bg-[#E4D7C5]/40 border border-[#282521]/10 shrink-0"
+                              />
+                            ) : (
+                              <div className="w-11 h-14 bg-[#E4D7C5]/40 border border-[#282521]/10 flex items-center justify-center shrink-0">
+                                <Package className="w-4 h-4 text-[#282521]/40" />
+                              </div>
+                            )}
+                            <div className="min-w-0">
+                              <p className="font-serif text-lg text-[#282521]">{o.orderNumber}</p>
+                              <p className="text-[#282521]/75 truncate">
+                                {o.items?.map((it) => it.productName).join(', ')}
+                              </p>
+                              <p className="text-[#282521]/55">
+                                {new Date(o.createdAt).toLocaleDateString()} · {o.items?.length} item(s)
+                              </p>
+                            </div>
+                          </div>
+                          <div className="flex flex-col sm:flex-row sm:items-center gap-1 sm:gap-4 text-right shrink-0">
+                            <span className="uppercase tracking-[0.14em] text-[#AD9065] font-medium">
+                              {o.orderStatus}
+                            </span>
+                            <span className="font-medium">{formatPrice(o.total)}</span>
+                          </div>
                         </div>
-                        <div className="flex items-center gap-4">
-                          <span className="uppercase tracking-[0.14em] text-[#AD9065]">
-                            {o.orderStatus}
-                          </span>
-                          <span className="font-medium">{formatPrice(o.total)}</span>
-                        </div>
-                      </div>
-                    ))}
+                      );
+                    })}
                   </div>
                 )}
               </div>
@@ -451,24 +507,153 @@ export default function AccountPage() {
                   </Link>
                 </div>
               ) : (
-                <div className="space-y-3">
+                <div className="space-y-4">
                   {orders.map((o) => (
                     <div
                       key={o._id}
-                      className="p-5 border border-[#282521]/12 bg-[#E4D7C5]/20 flex flex-col sm:flex-row sm:items-center justify-between gap-4 text-xs"
+                      className="border border-[#282521]/12 bg-[#FCFAF7] text-xs overflow-hidden"
                     >
-                      <div>
-                        <p className="font-serif text-xl text-[#282521]">{o.orderNumber}</p>
-                        <p className="text-[#282521]/65">
-                          {new Date(o.createdAt).toLocaleDateString()} · {o.items?.length} items
-                        </p>
+                      {/* Order Header */}
+                      <div className="px-5 py-4 bg-[#E4D7C5]/25 border-b border-[#282521]/10 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                        <div>
+                          <div className="flex items-center gap-2.5 flex-wrap">
+                            <p className="font-serif text-xl text-[#282521]">{o.orderNumber}</p>
+                            {o.isWhatsappBooking && (
+                              <span className="px-2 py-0.5 bg-[#282521]/8 text-[10px] uppercase tracking-[0.14em] text-[#282521]/75">
+                                WhatsApp Order
+                              </span>
+                            )}
+                          </div>
+                          <p className="text-[#282521]/65 mt-0.5">
+                            Placed on {new Date(o.createdAt).toLocaleDateString()} · {o.items?.length || 0} item(s)
+                          </p>
+                        </div>
+                        <div className="flex items-center gap-4">
+                          <span className="px-2.5 py-1 bg-[#F5EFE6] border border-[#B89A68]/40 uppercase tracking-[0.14em] text-[10px] font-semibold text-[#651728]">
+                            {o.orderStatus}
+                          </span>
+                          <span className="font-serif text-lg text-[#282521] font-medium">
+                            {formatPrice(o.total)}
+                          </span>
+                        </div>
                       </div>
-                      <div className="flex items-center gap-6">
-                        <span className="uppercase tracking-[0.14em] text-[#AD9065]">
-                          {o.orderStatus}
-                        </span>
-                        <span className="font-medium text-sm">{formatPrice(o.total)}</span>
+
+                      {/* Ordered Products with Images & Full Details */}
+                      <div className="divide-y divide-[#282521]/10">
+                        {(o.items || []).map((item, idx) => {
+                          const targetLink = item.productSlug
+                            ? `/product/${item.productSlug}`
+                            : item.productId
+                              ? `/product/${item.productId}`
+                              : null;
+                          return (
+                            <div key={`${o._id}-item-${idx}`} className="p-4 sm:px-5 flex gap-4 items-start">
+                              {targetLink ? (
+                                <Link
+                                  to={targetLink}
+                                  className="w-16 h-20 sm:w-20 sm:h-24 bg-[#E4D7C5]/35 border border-[#282521]/10 overflow-hidden shrink-0 block"
+                                >
+                                  {item.imageUrl ? (
+                                    <img
+                                      src={item.imageUrl}
+                                      alt={item.productName}
+                                      className="w-full h-full object-cover"
+                                    />
+                                  ) : (
+                                    <div className="w-full h-full flex items-center justify-center">
+                                      <Package className="w-5 h-5 text-[#282521]/35" />
+                                    </div>
+                                  )}
+                                </Link>
+                              ) : (
+                                <div className="w-16 h-20 sm:w-20 sm:h-24 bg-[#E4D7C5]/35 border border-[#282521]/10 overflow-hidden shrink-0 flex items-center justify-center">
+                                  {item.imageUrl ? (
+                                    <img
+                                      src={item.imageUrl}
+                                      alt={item.productName}
+                                      className="w-full h-full object-cover"
+                                    />
+                                  ) : (
+                                    <Package className="w-5 h-5 text-[#282521]/35" />
+                                  )}
+                                </div>
+                              )}
+
+                              <div className="flex-1 min-w-0 space-y-1">
+                                <div className="flex items-start justify-between gap-3">
+                                  {targetLink ? (
+                                    <Link
+                                      to={targetLink}
+                                      className="font-serif text-base sm:text-lg text-[#282521] hover:text-[#651728] transition-colors"
+                                    >
+                                      {item.productName}
+                                    </Link>
+                                  ) : (
+                                    <p className="font-serif text-base sm:text-lg text-[#282521]">
+                                      {item.productName}
+                                    </p>
+                                  )}
+                                  <p className="font-medium text-sm text-[#282521] shrink-0">
+                                    {formatPrice(item.lineTotal)}
+                                  </p>
+                                </div>
+
+                                <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[11px] text-[#282521]/70">
+                                  {item.sku && (
+                                    <span>
+                                      SKU: <strong className="font-mono text-[#282521]">{item.sku}</strong>
+                                    </span>
+                                  )}
+                                  <span className="inline-flex items-center gap-1.5">
+                                    {item.colorHex && (
+                                      <span
+                                        className="w-2.5 h-2.5 rounded-full border border-[#282521]/25 inline-block"
+                                        style={{ backgroundColor: item.colorHex }}
+                                      />
+                                    )}
+                                    Color: <strong className="text-[#282521]">{item.colorName || 'Standard'}</strong>
+                                  </span>
+                                  <span>
+                                    Qty: <strong className="text-[#282521]">{item.quantity} {item.unit}</strong>
+                                  </span>
+                                  {item.unitPrice > 0 && (
+                                    <span>
+                                      Unit Price: <strong className="text-[#282521]">{formatPrice(item.unitPrice)}</strong>
+                                    </span>
+                                  )}
+                                </div>
+                              </div>
+                            </div>
+                          );
+                        })}
                       </div>
+
+                      {/* Delivery Address & Summary Footer */}
+                      {(o.shippingAddressText || o.discount > 0 || o.shipping > 0 || o.couponCode) && (
+                        <div className="px-5 py-3 bg-[#F8F5EF] border-t border-[#282521]/10 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-[11px] text-[#282521]/75">
+                          {o.shippingAddressText ? (
+                            <p className="truncate sm:max-w-[60%]" title={o.shippingAddressText}>
+                              <strong className="uppercase tracking-[0.12em] text-[#282521]">Delivery:</strong>{' '}
+                              {o.shippingAddressText}
+                              {o.customerPhone ? ` · ${o.customerPhone}` : ''}
+                            </p>
+                          ) : (
+                            <span />
+                          )}
+                          <div className="flex flex-wrap items-center gap-3">
+                            {o.couponCode && (
+                              <span className="text-emerald-800">
+                                Coupon: <strong>{o.couponCode}</strong> (-{formatPrice(o.discount || 0)})
+                              </span>
+                            )}
+                            {o.shipping !== undefined && (
+                              <span>
+                                Shipping: {o.shipping === 0 ? 'Complimentary' : formatPrice(o.shipping)}
+                              </span>
+                            )}
+                          </div>
+                        </div>
+                      )}
                     </div>
                   ))}
                 </div>

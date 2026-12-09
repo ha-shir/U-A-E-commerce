@@ -167,12 +167,6 @@ export default function LoginPage() {
               />
               <span>Remember me</span>
             </label>
-            <Link
-              to="/forgot-password"
-              className="text-[#282521]/75 hover:text-[#AD9065] underline underline-offset-4 transition-colors"
-            >
-              Forgot password?
-            </Link>
           </div>
 
           <button

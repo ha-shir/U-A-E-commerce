@@ -1,4 +1,6 @@
+import mongoose from 'mongoose';
 import { WhatsappEnquiry } from '../models/WhatsappEnquiry.js';
+import { Product } from '../models/Product.js';
 import { sendSuccess, ApiError } from '../utils/apiResponse.js';
 import { syncCharityTotals } from '../services/charityService.js';
 
@@ -9,7 +11,11 @@ export async function createWhatsappEnquiry(req, res, next) {
       customerEmail = '',
       customerPhone = '',
       location = '',
+      shippingAddress = '',
       items = [],
+      couponCode = '',
+      discountAmount = 0,
+      shippingAmount = 0,
       totalAmount = 0,
       source = 'checkout',
     } = req.body || {};
@@ -24,16 +30,25 @@ export async function createWhatsappEnquiry(req, res, next) {
       customerEmail: String(customerEmail).trim(),
       customerPhone: String(customerPhone).trim(),
       location: String(location).trim(),
+      shippingAddress: String(shippingAddress).trim(),
       items: Array.isArray(items)
         ? items.map((it) => ({
-          productId: String(it.productId || ''),
-          productName: String(it.productName || 'Product').trim(),
-          quantity: Number(it.quantity) || 1,
-          unit: String(it.unit || 'meter'),
-          colorName: String(it.colorName || 'Standard'),
-          lineTotal: Number(it.lineTotal) || 0,
-        }))
+            productId: String(it.productId || ''),
+            productName: String(it.productName || 'Product').trim(),
+            productSlug: String(it.productSlug || ''),
+            sku: String(it.sku || ''),
+            imageUrl: String(it.imageUrl || ''),
+            quantity: Number(it.quantity) || 1,
+            unit: String(it.unit || 'meter'),
+            colorName: String(it.colorName || 'Standard'),
+            colorHex: String(it.colorHex || ''),
+            unitPrice: Number(it.unitPrice) || 0,
+            lineTotal: Number(it.lineTotal) || 0,
+          }))
         : [],
+      couponCode: String(couponCode || '').trim(),
+      discountAmount: Number(discountAmount) || 0,
+      shippingAmount: Number(shippingAmount) || 0,
       totalAmount: Number(totalAmount) || 0,
       source: source === 'product_enquiry' ? 'product_enquiry' : 'checkout',
       isRead: false,
@@ -64,7 +79,49 @@ export async function getMyWhatsappEnquiries(req, res, next) {
       ? { $or: [{ userId: req.user._id }, { customerEmail: email }] }
       : { userId: req.user._id };
     const enquiries = await WhatsappEnquiry.find(filter).sort({ createdAt: -1 }).limit(30).lean();
-    return sendSuccess(res, { enquiries });
+
+    const productIds = new Set();
+    enquiries.forEach((enq) => {
+      (enq.items || []).forEach((it) => {
+        if (it.productId && mongoose.Types.ObjectId.isValid(it.productId)) {
+          productIds.add(it.productId);
+        }
+      });
+    });
+
+    const productMap = new Map();
+    if (productIds.size > 0) {
+      const products = await Product.find({ _id: { $in: Array.from(productIds) } })
+        .select('slug sku images colorVariants')
+        .lean();
+      products.forEach((p) => productMap.set(String(p._id), p));
+    }
+
+    const hydrated = enquiries.map((enq) => ({
+      ...enq,
+      items: (enq.items || []).map((it) => {
+        const prod = productMap.get(String(it.productId || ''));
+        const matchedColor =
+          prod && it.colorName
+            ? (prod.colorVariants || []).find(
+                (cv) => (cv.name || '').toLowerCase() === it.colorName.toLowerCase()
+              )
+            : null;
+        return {
+          ...it,
+          productSlug: it.productSlug || prod?.slug || '',
+          sku: it.sku || prod?.sku || '',
+          colorHex: it.colorHex || matchedColor?.hex || '',
+          imageUrl:
+            it.imageUrl ||
+            matchedColor?.images?.[0]?.url ||
+            prod?.images?.[0]?.url ||
+            '',
+        };
+      }),
+    }));
+
+    return sendSuccess(res, { enquiries: hydrated });
   } catch (err) {
     return next(err);
   }

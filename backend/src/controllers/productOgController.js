@@ -44,7 +44,7 @@ export function resolvePublicOrigin(req) {
  */
 export function buildWhatsAppImageUrl(rawUrl, publicOrigin) {
   const trimmed = String(rawUrl || '').trim();
-  if (!trimmed) {
+  if (!trimmed || /^data:/i.test(trimmed)) {
     return `${publicOrigin}/images/og-default.jpg`;
   }
 
@@ -248,11 +248,14 @@ export async function productOgHandler(req, res) {
         )
       : null;
 
-    const rawImage =
-      matchedVariant?.images?.[0]?.url ||
-      product.images?.[0]?.url ||
-      (typeof product.images?.[0] === 'string' ? product.images[0] : '') ||
-      '';
+    const candidateImages = [
+      ...(matchedVariant?.images || []),
+      ...(product.images || []),
+    ]
+      .map((im) => (typeof im === 'string' ? im : im?.url || ''))
+      .filter((u) => u && !/^data:/i.test(u.trim()));
+
+    const rawImage = candidateImages[0] || '';
 
     const price =
       product.price !== undefined

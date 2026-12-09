@@ -17,7 +17,6 @@ import CheckoutPage from './pages/CheckoutPage';
 import AccountPage from './pages/AccountPage';
 import LoginPage from './pages/LoginPage';
 import RegisterPage from './pages/RegisterPage';
-import ForgotPasswordPage from './pages/ForgotPasswordPage';
 import { AboutPage, ContactPage, PolicyPage, NotFoundPage, CharityPage } from './pages/EditorialPages';
 import { termsIntro, termsSections, termsOutro } from './data/termsOfServiceData';
 
@@ -330,7 +329,6 @@ function StorefrontShell() {
             <Route path="/account" element={<AccountPage />} />
             <Route path="/login" element={<LoginPage />} />
             <Route path="/register" element={<RegisterPage />} />
-            <Route path="/forgot-password" element={<ForgotPasswordPage />} />
             <Route path="/about" element={<AboutPage />} />
             <Route path="/contact" element={<ContactPage />} />
             <Route path="/charity" element={<CharityPage />} />
