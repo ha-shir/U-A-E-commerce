@@ -1,6 +1,6 @@
 import { WhatsappEnquiry } from '../models/WhatsappEnquiry.js';
-import { Settings } from '../models/Settings.js';
 import { sendSuccess, ApiError } from '../utils/apiResponse.js';
+import { syncCharityTotals } from '../services/charityService.js';
 
 export async function createWhatsappEnquiry(req, res, next) {
   try {
@@ -26,13 +26,13 @@ export async function createWhatsappEnquiry(req, res, next) {
       location: String(location).trim(),
       items: Array.isArray(items)
         ? items.map((it) => ({
-            productId: String(it.productId || ''),
-            productName: String(it.productName || 'Product').trim(),
-            quantity: Number(it.quantity) || 1,
-            unit: String(it.unit || 'meter'),
-            colorName: String(it.colorName || 'Standard'),
-            lineTotal: Number(it.lineTotal) || 0,
-          }))
+          productId: String(it.productId || ''),
+          productName: String(it.productName || 'Product').trim(),
+          quantity: Number(it.quantity) || 1,
+          unit: String(it.unit || 'meter'),
+          colorName: String(it.colorName || 'Standard'),
+          lineTotal: Number(it.lineTotal) || 0,
+        }))
         : [],
       totalAmount: Number(totalAmount) || 0,
       source: source === 'product_enquiry' ? 'product_enquiry' : 'checkout',
@@ -81,21 +81,12 @@ export async function updateWhatsappEnquiryStatus(req, res, next) {
     if (!existing) {
       throw new ApiError(404, 'Enquiry not found', 'NOT_FOUND');
     }
-    const shouldAddCharity = status === 'confirmed' && !existing.charityCounted;
     existing.status = status;
     existing.isRead = true;
-    if (shouldAddCharity) {
-      existing.charityCounted = true;
-    }
+    existing.charityCounted = ['confirmed', 'shipped', 'delivered'].includes(status);
     await existing.save();
 
-    if (shouldAddCharity) {
-      await Settings.findOneAndUpdate(
-        { key: 'default' },
-        { $inc: { charityTotal: 10 } },
-        { upsert: true }
-      );
-    }
+    await syncCharityTotals();
 
     return sendSuccess(res, { enquiry: existing.toObject() }, 'Status updated');
   } catch (err) {

@@ -253,3 +253,128 @@ export function NotFoundPage() {
     </main>
   );
 }
+
+export function CharityPage() {
+  usePageMeta(
+    'Your Order, Their Smile — Charity Initiative',
+    '₹10 from every confirmed order at U & A Creations By Angel Rose supports charity at no extra cost.'
+  );
+  const { liveSettings, charityStats } = useStore();
+  const charityTotal =
+    Number(charityStats?.totalCharityAmount ?? liveSettings?.charityTotal) || 0;
+
+  return (
+    <main className="max-w-[840px] mx-auto px-4 sm:px-6 lg:px-10 py-14 sm:py-20 space-y-10">
+      <div className="border-b border-[#282521]/10 pb-6 space-y-2">
+        <p className="text-[11px] uppercase tracking-[0.22em] text-[#AD9065]">
+          Charity Initiative · {siteConfig.contact.businessName}
+        </p>
+        <h1 className="font-serif text-3xl sm:text-4xl text-[#282521] font-normal">
+          Your Order, Their Smile
+        </h1>
+      </div>
+
+      {/* Featured Initiative Card */}
+      <div className="rounded-2xl bg-[#F5EFE6] border border-[#B89A68]/45 px-6 py-10 sm:px-12 sm:py-12 text-center space-y-5 shadow-[0_12px_32px_rgba(41,38,34,0.05)]">
+        <h2 className="font-serif text-3xl sm:text-4xl text-[#651728] font-medium">
+          Your Order, Their Smile <span aria-hidden="true">❤️</span>
+        </h2>
+        <p className="text-lg sm:text-xl font-semibold text-[#8A6D43] tracking-wide">
+          ₹10 from Every Order
+        </p>
+        <p className="text-sm sm:text-base text-[#292622]/85 max-w-md mx-auto leading-relaxed">
+          A small contribution from us, made in your name, to make someone&apos;s life a little better.
+        </p>
+
+        <div className="w-24 h-px bg-[#B89A68]/50 mx-auto my-2" />
+
+        <div className="space-y-1">
+          <p className="text-sm sm:text-base font-semibold text-[#8A6D43]">
+            U &amp; A Creations By Angel Rose
+          </p>
+          <p className="text-xs sm:text-sm italic text-[#292622]/70">
+            Shopping with a purpose. Sharing with love.
+          </p>
+        </div>
+
+        <div className="pt-3">
+          <span className="inline-flex items-center gap-2 px-5 py-2 rounded-full bg-[#651728] text-[#FCFAF7] text-xs uppercase tracking-[0.16em] font-medium">
+            Total Charity Fund Collected: ₹{charityTotal.toLocaleString('en-IN')}
+          </span>
+        </div>
+      </div>
+
+      {/* Full Initiative Story */}
+      <article className="bg-[#FCFAF7] border border-[#282521]/10 px-6 py-8 sm:px-10 sm:py-10 space-y-5 text-sm sm:text-[15px] leading-relaxed text-[#282521]/85">
+        <div className="space-y-1.5 border-b border-[#282521]/10 pb-5">
+          <h3 className="font-serif text-2xl sm:text-3xl text-[#282521] font-normal">
+            <span aria-hidden="true">❤️</span> A LITTLE LOVE BEHIND EVERY ORDER
+          </h3>
+          <p className="text-xs uppercase tracking-[0.2em] font-semibold text-[#8A6D43]">
+            U &amp; A Creations By Angel Rose
+          </p>
+          <p className="font-serif italic text-lg sm:text-xl text-[#651728] pt-1">
+            Every Purchase Can Make a Difference!
+          </p>
+        </div>
+
+        <p>
+          At U &amp; A Creations By Angel Rose, we believe that the beauty of giving is greater than
+          the joy of receiving. We believe that even a small contribution can bring hope, happiness,
+          and a smile to someone&apos;s life.
+        </p>
+        <p>
+          With this thought, we are happy to introduce our small initiative towards giving back to
+          society.
+        </p>
+        <p>
+          For every order placed through our website, we will set aside <strong>₹10</strong> from our
+          side as a contribution towards a dedicated Helping Fund.
+        </p>
+        <p>
+          This fund will be used to support deserving individuals and people in need. The
+          accumulated amount will be contributed to those who genuinely need a helping hand, at an
+          appropriate time or whenever a genuine need arises.
+        </p>
+
+        <div className="pt-2 space-y-4">
+          <p className="font-serif text-lg text-[#282521]">
+            And here&apos;s something important we want you to know:
+          </p>
+          <p>
+            We do not collect any additional money or donations from our customers. Every{' '}
+            <strong>₹10</strong> contribution comes entirely from us. It is our little way of giving
+            back, and every contribution will be made in the name of our valued customers.
+          </p>
+          <p>
+            This initiative is not about publicity, promotion, or personal recognition. It is simply
+            about spreading kindness and making our customers&apos; purchases meaningful beyond
+            business.
+          </p>
+          <p>
+            You may be making a purchase for yourself, but unknowingly, you are also becoming part
+            of a small act of kindness that could brighten someone else&apos;s life.
+          </p>
+        </div>
+
+        <div className="py-4 my-2 border-y border-[#B89A68]/35 text-center">
+          <p className="font-serif text-lg sm:text-xl text-[#651728]">
+            One Order. ₹10. One Small Step Towards a Better Tomorrow.
+          </p>
+        </div>
+
+        <p>
+          Thank you for choosing U &amp; A Creations By Angel Rose and for being a part of this
+          beautiful journey of kindness.
+        </p>
+
+        <div className="pt-2 space-y-0.5 text-[#282521]">
+          <p className="italic">With Love &amp; Gratitude,</p>
+          <p className="font-semibold text-[#8A6D43]">
+            U &amp; A Creations By Angel Rose <span aria-hidden="true">❤️</span>
+          </p>
+        </div>
+      </article>
+    </main>
+  );
+}

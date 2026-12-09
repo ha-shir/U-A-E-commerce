@@ -12,6 +12,7 @@ import { Product } from '../models/Product.js';
 import { ApiError, asyncHandler, sendSuccess } from '../utils/apiResponse.js';
 import { recordAuditLog } from '../services/auditService.js';
 import { fromMinorUnits } from '../utils/precision.js';
+import { getCharityStats as fetchCharityStats } from '../services/charityService.js';
 
 // --- Banners ---
 export const listBanners = asyncHandler(async (req, res) => {
@@ -90,10 +91,18 @@ export const updateHomepageSection = asyncHandler(async (req, res) => {
   return sendSuccess(res, { section }, 'Homepage section updated');
 });
 
+// --- Charity ---
+export const getCharityStats = asyncHandler(async (_req, res) => {
+  const stats = await fetchCharityStats();
+  res.setHeader('Cache-Control', 'no-store');
+  return sendSuccess(res, { stats });
+});
+
 // --- Settings ---
 export const getPublicSettings = asyncHandler(async (_req, res) => {
   let settings = await Settings.findOne({ key: 'default' });
   if (!settings) settings = await Settings.create({ key: 'default' });
+  const charityStats = await fetchCharityStats();
   const obj = settings.toObject();
   return sendSuccess(res, {
     settings: {
@@ -119,7 +128,8 @@ export const getPublicSettings = asyncHandler(async (_req, res) => {
       taxRatePercent: obj.taxRatePercent,
       paymentMethods: obj.paymentMethods,
       reviewsEnabled: obj.reviewsEnabled,
-      charityTotal: Number(obj.charityTotal) || 0,
+      charityTotal: charityStats.totalCharityAmount,
+      charityOrdersCount: charityStats.totalOrders,
       privacyPolicy: obj.privacyPolicy,
       termsConditions: obj.termsConditions,
       shippingPolicy: obj.shippingPolicy,

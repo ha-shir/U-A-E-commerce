@@ -3,13 +3,78 @@ export function getWhatsAppNumber(liveSettings, fallbackNumber = '') {
   return String(raw).replace(/[^0-9]/g, '');
 }
 
+const DEFAULT_PUBLIC_ORIGIN = 'https://u-a-e-commerce.vercel.app';
+
+export function getPublicSiteOrigin() {
+  const envOrigin = String(import.meta.env.VITE_PUBLIC_SITE_URL || '')
+    .trim()
+    .replace(/\/+$/, '');
+  if (envOrigin && !/localhost|127\.0\.0\.1/i.test(envOrigin)) {
+    return envOrigin;
+  }
+  if (typeof window !== 'undefined') {
+    const origin = window.location.origin;
+    if (origin && !/localhost|127\.0\.0\.1/i.test(origin)) {
+      return origin;
+    }
+  }
+  return DEFAULT_PUBLIC_ORIGIN;
+}
+
 export function resolvePublicUrl(url) {
   const trimmed = String(url || '').trim();
   if (!trimmed) return '';
-  if (trimmed.startsWith('/') && typeof window !== 'undefined') {
-    return `${window.location.origin}${trimmed}`;
+  if (trimmed.startsWith('/')) {
+    return `${getPublicSiteOrigin()}${trimmed}`;
   }
   return trimmed;
+}
+
+export function getProductImageUrl(product, color = null, activeIdx = 0) {
+  const colorImg = color?.images?.[activeIdx] || color?.images?.[0];
+  const prodImg = product?.images?.[activeIdx] || product?.images?.[0] || product?.image;
+  const raw =
+    (typeof colorImg === 'string' ? colorImg : colorImg?.url) ||
+    (typeof prodImg === 'string' ? prodImg : prodImg?.url) ||
+    '';
+  return resolvePublicUrl(raw);
+}
+
+export function getProductPageUrl(product) {
+  const slug = product?.slug || '';
+  if (!slug) return '';
+  return `${getPublicSiteOrigin()}/products/${encodeURIComponent(slug)}`;
+}
+
+export function getProductShareUrl(product, colorName = '') {
+  const slug = product?.slug || '';
+  if (!slug) return '';
+  const query =
+    colorName && colorName !== 'Standard' ? `?color=${encodeURIComponent(colorName)}` : '';
+  return `${getPublicSiteOrigin()}/products/${encodeURIComponent(slug)}${query}`;
+}
+
+export function buildProductPreviewWhatsAppMessage({
+  product,
+  quantity,
+  unitLabel,
+  unitPriceFormatted,
+  lineTotalFormatted,
+  colorName = 'Standard',
+}) {
+  const shareUrl = getProductShareUrl(product, colorName);
+  return [
+    "Hi U & A Creations, I'm interested in this product:",
+    '',
+    `• Product: ${product?.name || 'Product'}`,
+    `• Color: ${colorName || 'Standard'}`,
+    `• Quantity: ${quantity} ${unitLabel}`,
+    `• Price: ${unitPriceFormatted} / ${product?.sellingUnit || 'meter'}`,
+    `• Total: ${lineTotalFormatted}`,
+    ...(shareUrl ? ['', '• Product Link:', shareUrl] : []),
+    '',
+    'Please share more details.',
+  ].join('\n');
 }
 
 export function buildPaymentWhatsAppLines(liveSettings, amount, brandName = 'U & A Creations') {

@@ -1,13 +1,13 @@
 import { useState, useEffect, useRef } from 'react';
 import { useParams, Link, useNavigate } from 'react-router-dom';
-import { Minus, Plus, Heart, Maximize2, MessageCircle, Check, ChevronLeft, ChevronRight, ChevronDown, X } from 'lucide-react';
+import { Minus, Plus, Heart, Maximize2, MessageCircle, Check, ChevronLeft, ChevronRight, ZoomIn, ZoomOut, RotateCcw, X } from 'lucide-react';
 import { siteConfig } from '../data/siteConfig';
 import { useStore } from '../context/StoreContext';
 import { cachedApiRequest, getCachedData } from '../services/api';
 import ProductCard from '../components/product/ProductCard';
 import ProductWatermark from '../components/product/ProductWatermark';
 import { usePageMeta } from '../hooks/usePageMeta';
-import { buildPaymentWhatsAppLines, getWhatsAppNumber } from '../utils/whatsappPayment';
+import { buildProductPreviewWhatsAppMessage, getWhatsAppNumber } from '../utils/whatsappPayment';
 
 function mapApiProduct(p) {
   const mappedImages = (p.images || [])
@@ -23,7 +23,20 @@ function mapApiProduct(p) {
     qtyStep: p.quantityIncrement ?? p.qtyStep ?? 1,
     isDecimalAllowed: ['meter', 'gram', 'kilogram'].includes(p.sellingUnit),
     stockQty: p.availableQuantity ?? p.stockQuantity ?? p.stockQty ?? 0,
-    colors: p.colors?.length ? p.colors : p.color ? [{ name: p.color, hex: p.colorHex || '#F4EFE6' }] : [],
+    colors:
+      Array.isArray(p.colorVariants) && p.colorVariants.length > 0
+        ? p.colorVariants.map((cv) => ({
+            name: cv.name,
+            hex: cv.hex || '#F4EFE6',
+            images: (cv.images || [])
+              .map((img) => (typeof img === 'string' ? img : img?.url))
+              .filter(Boolean),
+          }))
+        : p.colors?.length
+          ? p.colors
+          : p.color
+            ? [{ name: p.color, hex: p.colorHex || '#F4EFE6', images: [] }]
+            : [],
     images: mappedImages.length ? mappedImages : ['/images/cat-fabrics.jpg'],
   };
 }
@@ -96,9 +109,10 @@ export default function ProductDetailPage() {
 
   const [activeImageIdx, setActiveImageIdx] = useState(0);
   const [selectedColor, setSelectedColor] = useState(null);
-  const [openQuickLink, setOpenQuickLink] = useState(null);
   const [quantity, setQuantity] = useState(1);
   const [lightboxOpen, setLightboxOpen] = useState(false);
+  const [lightboxZoom, setLightboxZoom] = useState(1);
+  const [lightboxOrigin, setLightboxOrigin] = useState({ x: 50, y: 50 });
   const [addedFeedback, setAddedFeedback] = useState(false);
   const galleryTouchStartX = useRef(null);
 
@@ -112,13 +126,21 @@ export default function ProductDetailPage() {
   }, [product]);
 
   useEffect(() => {
+    setLightboxZoom(1);
+    setLightboxOrigin({ x: 50, y: 50 });
+  }, [lightboxOpen, activeImageIdx]);
+
+  const galleryImages =
+    selectedColor?.images?.length > 0 ? selectedColor.images : product?.images || [];
+
+  useEffect(() => {
     if (!lightboxOpen) return;
     const onKeyDown = (e) => {
       if (e.key === 'Escape') setLightboxOpen(false);
-      else if (e.key === 'ArrowRight' && product?.images?.length > 1) {
-        setActiveImageIdx((i) => (i + 1) % product.images.length);
-      } else if (e.key === 'ArrowLeft' && product?.images?.length > 1) {
-        setActiveImageIdx((i) => (i - 1 + product.images.length) % product.images.length);
+      else if (e.key === 'ArrowRight' && galleryImages.length > 1) {
+        setActiveImageIdx((i) => (i + 1) % galleryImages.length);
+      } else if (e.key === 'ArrowLeft' && galleryImages.length > 1) {
+        setActiveImageIdx((i) => (i - 1 + galleryImages.length) % galleryImages.length);
       }
     };
     document.body.style.overflow = 'hidden';
@@ -127,7 +149,7 @@ export default function ProductDetailPage() {
       document.body.style.overflow = '';
       window.removeEventListener('keydown', onKeyDown);
     };
-  }, [lightboxOpen, product?.images?.length]);
+  }, [lightboxOpen, galleryImages.length]);
 
   usePageMeta(product?.name || 'Product Not Found', product?.description || '');
 
@@ -162,6 +184,11 @@ export default function ProductDetailPage() {
   }
 
   const categoryObj = findLiveCategory(product.category);
+  const isAccessoryProduct =
+    /accessor|bead/i.test(product.category || '') ||
+    /accessor|bead/i.test(product.categoryName || '') ||
+    /accessor|bead/i.test(categoryObj?.name || '') ||
+    /accessor|bead/i.test(categoryObj?.slug || '');
   const wishlisted = isInWishlist(product.id);
   const step = product.qtyStep || 1;
   const min = product.minOrderQty || 1;
@@ -175,16 +202,15 @@ export default function ProductDetailPage() {
   };
 
   const waNumber = getWhatsAppNumber(liveSettings, siteConfig.whatsapp.number);
-  const paymentLines = buildPaymentWhatsAppLines(liveSettings, totalPrice, siteConfig.brandName);
   const whatsappUrl = `https://wa.me/${waNumber}?text=${encodeURIComponent(
-    [
-      `Hello ${siteConfig.brandName}, I would like to enquire about:`,
-      `${product.name} (${selectedColor?.name || 'Standard'}) — ${quantity} ${getUnitLabel(
-        product.sellingUnit,
-        quantity
-      )} (${formatPrice(totalPrice)})`,
-      ...paymentLines,
-    ].join('\n')
+    buildProductPreviewWhatsAppMessage({
+      product,
+      quantity,
+      unitLabel: getUnitLabel(product.sellingUnit, quantity),
+      unitPriceFormatted: formatPrice(product.price),
+      lineTotalFormatted: formatPrice(totalPrice),
+      colorName: selectedColor?.name || product.color || 'Standard',
+    })
   )}`;
 
   const handleAddToBag = () => {
@@ -212,11 +238,11 @@ export default function ProductDetailPage() {
   };
 
   const handleGalleryTouchEnd = (e) => {
-    if (galleryTouchStartX.current === null || !product.images?.length) return;
+    if (galleryTouchStartX.current === null || !galleryImages.length) return;
     const diff = galleryTouchStartX.current - e.changedTouches[0].clientX;
-    if (Math.abs(diff) > 40 && product.images.length > 1) {
-      if (diff > 0) setActiveImageIdx((i) => (i + 1) % product.images.length);
-      else setActiveImageIdx((i) => (i - 1 + product.images.length) % product.images.length);
+    if (Math.abs(diff) > 40 && galleryImages.length > 1) {
+      if (diff > 0) setActiveImageIdx((i) => (i + 1) % galleryImages.length);
+      else setActiveImageIdx((i) => (i - 1 + galleryImages.length) % galleryImages.length);
     }
     galleryTouchStartX.current = null;
   };
@@ -254,18 +280,18 @@ export default function ProductDetailPage() {
             className="relative aspect-[3/4] sm:aspect-[4/5] w-full overflow-hidden bg-[#E4D7C5]/35 cursor-pointer group"
           >
             <img
-              src={product.images[activeImageIdx]}
+              src={galleryImages[activeImageIdx] || galleryImages[0]}
               alt={product.name}
               className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-[1.02]"
             />
             {product.hasWatermark && <ProductWatermark />}
-            {product.images.length > 1 && (
+            {galleryImages.length > 1 && (
               <>
                 <button
                   type="button"
                   onClick={(e) => {
                     e.stopPropagation();
-                    setActiveImageIdx((i) => (i - 1 + product.images.length) % product.images.length);
+                    setActiveImageIdx((i) => (i - 1 + galleryImages.length) % galleryImages.length);
                   }}
                   aria-label="Previous image"
                   className="absolute left-3 top-1/2 -translate-y-1/2 w-10 h-10 rounded-full bg-[#FCFAF7]/92 backdrop-blur-sm border border-[#292622]/15 flex items-center justify-center text-[#111111] hover:bg-[#111111] hover:text-[#FCFAF7] active:scale-95 transition-all shadow-sm z-10"
@@ -276,7 +302,7 @@ export default function ProductDetailPage() {
                   type="button"
                   onClick={(e) => {
                     e.stopPropagation();
-                    setActiveImageIdx((i) => (i + 1) % product.images.length);
+                    setActiveImageIdx((i) => (i + 1) % galleryImages.length);
                   }}
                   aria-label="Next image"
                   className="absolute right-3 top-1/2 -translate-y-1/2 w-10 h-10 rounded-full bg-[#FCFAF7]/92 backdrop-blur-sm border border-[#292622]/15 flex items-center justify-center text-[#111111] hover:bg-[#111111] hover:text-[#FCFAF7] active:scale-95 transition-all shadow-sm z-10"
@@ -284,7 +310,7 @@ export default function ProductDetailPage() {
                   <ChevronRight className="w-5 h-5 stroke-[1.75]" />
                 </button>
                 <div className="md:hidden absolute bottom-3 left-1/2 -translate-x-1/2 flex items-center gap-1.5 px-2.5 py-1 bg-[#F8F5EF]/85 rounded-full">
-                  {product.images.map((_, idx) => (
+                  {galleryImages.map((_, idx) => (
                     <span
                       key={idx}
                       className={`h-1.5 rounded-full transition-all ${
@@ -301,9 +327,9 @@ export default function ProductDetailPage() {
             </span>
           </div>
 
-          {product.images.length > 1 && (
+          {galleryImages.length > 1 && (
             <div className="grid grid-cols-4 gap-3">
-              {product.images.map((img, idx) => (
+              {galleryImages.map((img, idx) => (
                 <button
                   key={idx}
                   type="button"
@@ -315,6 +341,13 @@ export default function ProductDetailPage() {
                   <img src={img} alt={`${product.name} view ${idx + 1}`} className="w-full h-full object-cover" />
                 </button>
               ))}
+            </div>
+          )}
+
+          {product.sku && (
+            <div className="pt-2 flex items-center justify-between text-[11px] uppercase tracking-[0.16em] text-[#282521]/65">
+              <span>Product Code (SKU)</span>
+              <span className="font-mono font-semibold text-[#282521]">{product.sku}</span>
             </div>
           )}
         </div>
@@ -356,27 +389,62 @@ export default function ProductDetailPage() {
 
           <p className="text-sm leading-relaxed text-[#282521]/80">{product.description}</p>
 
-          {/* Color Swatches */}
+          {/* Color Swatches (Flipkart-style: clicking a color switches gallery to that color's images) */}
           {product.colors?.length > 0 && (
             <div>
               <p className="text-xs uppercase tracking-[0.16em] text-[#282521]/70 mb-3">
                 Color: <span className="text-[#282521] font-medium">{selectedColor?.name}</span>
               </p>
-              <div className="flex items-center gap-3">
-                {product.colors.map((c) => (
-                  <button
-                    key={c.name}
-                    type="button"
-                    onClick={() => setSelectedColor(c)}
-                    className={`w-7 h-7 rounded-full border transition-all ${
-                      selectedColor?.name === c.name
-                        ? 'border-[#282521] ring-1 ring-[#AD9065] ring-offset-2 ring-offset-[#F8F5EF]'
-                        : 'border-[#282521]/25'
-                    }`}
-                    style={{ backgroundColor: c.hex }}
-                    aria-label={`Select ${c.name}`}
-                  />
-                ))}
+              <div className="flex flex-wrap items-center gap-3">
+                {product.colors.map((c) => {
+                  const isSelected = selectedColor?.name === c.name;
+                  const thumb = c.images?.[0];
+                  return thumb ? (
+                    <button
+                      key={c.name}
+                      type="button"
+                      onClick={() => {
+                        setSelectedColor(c);
+                        setActiveImageIdx(0);
+                      }}
+                      aria-label={`Select ${c.name}`}
+                      className={`flex items-center gap-2 p-1 pr-2.5 border transition-all cursor-pointer ${
+                        isSelected
+                          ? 'border-[#651728] bg-[#FDF9F4] ring-1 ring-[#651728]'
+                          : 'border-[#282521]/20 hover:border-[#282521]/50'
+                      }`}
+                    >
+                      <img
+                        src={thumb}
+                        alt={c.name}
+                        className="w-9 h-11 object-cover bg-[#E4D7C5]/40 shrink-0"
+                      />
+                      <span className="flex items-center gap-1.5 text-[11px] uppercase tracking-[0.1em] text-[#282521]">
+                        <span
+                          className="w-2.5 h-2.5 rounded-full border border-[#282521]/20 shrink-0"
+                          style={{ backgroundColor: c.hex }}
+                        />
+                        {c.name}
+                      </span>
+                    </button>
+                  ) : (
+                    <button
+                      key={c.name}
+                      type="button"
+                      onClick={() => {
+                        setSelectedColor(c);
+                        setActiveImageIdx(0);
+                      }}
+                      className={`w-7 h-7 rounded-full border transition-all cursor-pointer ${
+                        isSelected
+                          ? 'border-[#282521] ring-1 ring-[#AD9065] ring-offset-2 ring-offset-[#F8F5EF]'
+                          : 'border-[#282521]/25'
+                      }`}
+                      style={{ backgroundColor: c.hex }}
+                      aria-label={`Select ${c.name}`}
+                    />
+                  );
+                })}
               </div>
             </div>
           )}
@@ -474,18 +542,6 @@ export default function ProductDetailPage() {
                 href={whatsappUrl}
                 target="_blank"
                 rel="noreferrer"
-                onClick={(e) => {
-                  if (!user) {
-                    e.preventDefault();
-                    addToBag(product, quantity, selectedColor, null, { openDrawer: false });
-                    navigate('/login?redirect=%2Fcheckout&reason=checkout', {
-                      state: {
-                        from: '/checkout',
-                        message: 'Please log in to continue with your purchase.',
-                      },
-                    });
-                  }
-                }}
                 className="w-full py-3.5 border border-[#282521]/25 text-[#282521] text-xs uppercase tracking-[0.18em] flex items-center justify-center gap-2 hover:border-[#282521] transition-colors"
               >
                 <MessageCircle className="w-4 h-4 stroke-[1.5]" />
@@ -494,102 +550,48 @@ export default function ProductDetailPage() {
             )}
           </div>
 
-          {/* Material & Care Specifications */}
-          <div className="border-t border-[#282521]/10 pt-6 space-y-4 text-xs sm:text-sm">
-            <div className="grid grid-cols-3 gap-2">
-              <span className="uppercase tracking-[0.14em] text-[11px] text-[#282521]/55">
-                Composition
-              </span>
-              <span className="col-span-2 text-[#282521]">{product.material}</span>
-            </div>
-            {product.fabricWidth && (
-              <div className="grid grid-cols-3 gap-2">
-                <span className="uppercase tracking-[0.14em] text-[11px] text-[#282521]/55">
-                  Width / Spec
-                </span>
-                <span className="col-span-2 text-[#282521]">{product.fabricWidth}</span>
+          {/* Wash Care & Product Color (Directly Visible for Non-Accessories) */}
+          {!isAccessoryProduct && (
+            <div className="border-t border-[#282521]/10 pt-6 space-y-5">
+              <div className="space-y-2">
+                <h2 className="uppercase tracking-[0.18em] text-[11px] font-semibold text-[#651728]">
+                  Wash Care
+                </h2>
+                <div className="space-y-1.5 text-xs sm:text-sm leading-relaxed text-[#282521]/80">
+                  <p>
+                    We recommend Dry Cleaning the dress / If washing gentle hand wash using mild
+                    detergents only take care while scrubbing and soaking, Dry inside out in shade
+                    (No direct sunlight).
+                  </p>
+                  <p>
+                    <span className="font-medium text-[#282521]">For Block Prints:</span> Please
+                    soak in salt cold water before washing, Color may bleed a little as fabric is
+                    naturally dyed and is hand blocked printed.
+                  </p>
+                </div>
               </div>
-            )}
-            <div className="grid grid-cols-3 gap-2">
-              <span className="uppercase tracking-[0.14em] text-[11px] text-[#282521]/55">
-                Care
-              </span>
-              <span className="col-span-2 text-[#282521]/80">{product.careInstructions}</span>
-            </div>
-          </div>
 
-          {/* Quick Links: Wash Care & Product Color */}
+              <div className="space-y-2 pt-4 border-t border-[#282521]/10">
+                <h2 className="uppercase tracking-[0.18em] text-[11px] font-semibold text-[#651728]">
+                  Product Color
+                </h2>
+                <p className="text-xs sm:text-sm leading-relaxed text-[#282521]/80">
+                  Please keep in mind that our products are professionally photographed under
+                  controlled lighting conditions, Slight variations in color may occur depending
+                  upon the resolution of your screen and lighting and background conditions. We
+                  always try to match the tone as closely as possible to the original product
+                  colors.
+                </p>
+              </div>
+            </div>
+          )}
+
+          {/* Quick Links */}
           <div className="border-t border-[#282521]/10 pt-6 space-y-3">
             <p className="uppercase tracking-[0.18em] text-[11px] font-semibold text-[#651728]">
               Quick Links
             </p>
             <div className="divide-y divide-[#282521]/10 border-y border-[#282521]/10">
-              <div>
-                <button
-                  type="button"
-                  onClick={() =>
-                    setOpenQuickLink((prev) => (prev === 'wash-care' ? null : 'wash-care'))
-                  }
-                  aria-expanded={openQuickLink === 'wash-care'}
-                  className="w-full py-3.5 flex items-center justify-between text-left text-xs sm:text-sm font-medium text-[#282521] hover:text-[#651728] transition-colors cursor-pointer"
-                >
-                  <span>Wash Care</span>
-                  <ChevronDown
-                    className={`w-4 h-4 stroke-[1.6] transition-transform duration-200 ${
-                      openQuickLink === 'wash-care'
-                        ? 'rotate-180 text-[#651728]'
-                        : 'text-[#282521]/60'
-                    }`}
-                  />
-                </button>
-                {openQuickLink === 'wash-care' && (
-                  <div className="pb-4 space-y-2 text-xs sm:text-sm leading-relaxed text-[#282521]/80">
-                    <p>
-                      We recommend Dry Cleaning the dress / If washing gentle hand wash using mild
-                      detergents only take care while scrubbing and soaking, Dry inside out in
-                      shade (No direct sunlight).
-                    </p>
-                    <p>
-                      <span className="font-medium text-[#282521]">For Block Prints:</span> Please
-                      soak in salt cold water before washing, Color may bleed a little as fabric is
-                      naturally dyed and is hand blocked printed.
-                    </p>
-                  </div>
-                )}
-              </div>
-
-              <div>
-                <button
-                  type="button"
-                  onClick={() =>
-                    setOpenQuickLink((prev) =>
-                      prev === 'product-color' ? null : 'product-color'
-                    )
-                  }
-                  aria-expanded={openQuickLink === 'product-color'}
-                  className="w-full py-3.5 flex items-center justify-between text-left text-xs sm:text-sm font-medium text-[#282521] hover:text-[#651728] transition-colors cursor-pointer"
-                >
-                  <span>Product Color</span>
-                  <ChevronDown
-                    className={`w-4 h-4 stroke-[1.6] transition-transform duration-200 ${
-                      openQuickLink === 'product-color'
-                        ? 'rotate-180 text-[#651728]'
-                        : 'text-[#282521]/60'
-                    }`}
-                  />
-                </button>
-                {openQuickLink === 'product-color' && (
-                  <div className="pb-4 text-xs sm:text-sm leading-relaxed text-[#282521]/80">
-                    <p>
-                      Please keep in mind that our products are professionally photographed under
-                      controlled lighting conditions, Slight variations in color may occur
-                      depending upon the resolution of your screen and lighting and background
-                      conditions. We always try to match the tone as closely as possible to the
-                      original product colors.
-                    </p>
-                  </div>
-                )}
-              </div>
 
               <div>
                 <Link
@@ -608,6 +610,16 @@ export default function ProductDetailPage() {
                 >
                   <span>Terms of Service</span>
                   <ChevronRight className="w-4 h-4 stroke-[1.6] text-[#282521]/60" />
+                </Link>
+              </div>
+
+              <div>
+                <Link
+                  to="/charity"
+                  className="w-full py-3.5 flex items-center justify-between text-left text-xs sm:text-sm font-medium text-[#651728] hover:text-[#48101D] transition-colors"
+                >
+                  <span>Your Order, Their Smile (₹10 Charity)</span>
+                  <ChevronRight className="w-4 h-4 stroke-[1.6] text-[#651728]/70" />
                 </Link>
               </div>
             </div>
@@ -674,45 +686,127 @@ export default function ProductDetailPage() {
           className="fixed inset-0 z-50 bg-[#111111]/95 backdrop-blur-sm flex flex-col justify-between p-4 sm:p-6"
         >
           {/* Top Bar */}
-          <div className="flex items-center justify-between text-[#FCFAF7] z-10">
-            <div className="text-xs uppercase tracking-[0.18em]">
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="flex items-center justify-between gap-3 text-[#FCFAF7] z-10"
+          >
+            <div className="text-xs uppercase tracking-[0.18em] truncate">
               {product.name}{' '}
-              {product.images.length > 1 && (
+              {galleryImages.length > 1 && (
                 <span className="text-[#FCFAF7]/65 ml-2">
-                  ({activeImageIdx + 1} / {product.images.length})
+                  ({activeImageIdx + 1} / {galleryImages.length})
                 </span>
               )}
             </div>
-            <button
-              type="button"
-              onClick={() => setLightboxOpen(false)}
-              aria-label="Close full image view"
-              className="w-10 h-10 rounded-full bg-[#FCFAF7]/10 hover:bg-[#FCFAF7]/20 flex items-center justify-center text-[#FCFAF7] transition-colors"
-            >
-              <X className="w-5 h-5" />
-            </button>
+            <div className="flex items-center gap-2 shrink-0">
+              <button
+                type="button"
+                onClick={() => setLightboxZoom((z) => Math.max(1, Number((z - 0.5).toFixed(1))))}
+                disabled={lightboxZoom <= 1}
+                aria-label="Zoom out"
+                className="w-9 h-9 rounded-full bg-[#FCFAF7]/10 hover:bg-[#FCFAF7]/20 disabled:opacity-35 flex items-center justify-center text-[#FCFAF7] transition-colors"
+              >
+                <ZoomOut className="w-4 h-4" />
+              </button>
+              <span className="text-[11px] font-mono w-10 text-center text-[#FCFAF7]/85">
+                {lightboxZoom}x
+              </span>
+              <button
+                type="button"
+                onClick={() => setLightboxZoom((z) => Math.min(3, Number((z + 0.5).toFixed(1))))}
+                disabled={lightboxZoom >= 3}
+                aria-label="Zoom in"
+                className="w-9 h-9 rounded-full bg-[#FCFAF7]/10 hover:bg-[#FCFAF7]/20 disabled:opacity-35 flex items-center justify-center text-[#FCFAF7] transition-colors"
+              >
+                <ZoomIn className="w-4 h-4" />
+              </button>
+              {lightboxZoom > 1 && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setLightboxZoom(1);
+                    setLightboxOrigin({ x: 50, y: 50 });
+                  }}
+                  aria-label="Reset zoom"
+                  className="w-9 h-9 rounded-full bg-[#FCFAF7]/10 hover:bg-[#FCFAF7]/20 flex items-center justify-center text-[#FCFAF7] transition-colors"
+                >
+                  <RotateCcw className="w-4 h-4" />
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={() => setLightboxOpen(false)}
+                aria-label="Close full image view"
+                className="w-10 h-10 rounded-full bg-[#FCFAF7]/10 hover:bg-[#FCFAF7]/20 flex items-center justify-center text-[#FCFAF7] transition-colors ml-1"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
           </div>
 
-          {/* Center Full Uncropped Image + Swipe Arrows */}
+          {/* Center Full Uncropped Image + Zoom/Pan + Swipe Arrows */}
           <div
             onClick={(e) => e.stopPropagation()}
+            onWheel={(e) => {
+              e.preventDefault();
+              setLightboxZoom((z) =>
+                e.deltaY < 0
+                  ? Math.min(3, Number((z + 0.25).toFixed(2)))
+                  : Math.max(1, Number((z - 0.25).toFixed(2)))
+              );
+            }}
             className="relative flex-1 flex items-center justify-center my-3 overflow-hidden"
           >
-            <div className="relative max-h-full max-w-full flex items-center justify-center">
+            <div
+              onClick={(e) => {
+                const rect = e.currentTarget.getBoundingClientRect();
+                const x = Math.max(0, Math.min(100, ((e.clientX - rect.left) / rect.width) * 100));
+                const y = Math.max(0, Math.min(100, ((e.clientY - rect.top) / rect.height) * 100));
+                setLightboxOrigin({ x, y });
+                setLightboxZoom((z) => (z > 1 ? 1 : 2));
+              }}
+              onMouseMove={(e) => {
+                if (lightboxZoom <= 1) return;
+                const rect = e.currentTarget.getBoundingClientRect();
+                const x = Math.max(0, Math.min(100, ((e.clientX - rect.left) / rect.width) * 100));
+                const y = Math.max(0, Math.min(100, ((e.clientY - rect.top) / rect.height) * 100));
+                setLightboxOrigin({ x, y });
+              }}
+              onTouchMove={(e) => {
+                if (lightboxZoom <= 1 || !e.touches[0]) return;
+                const rect = e.currentTarget.getBoundingClientRect();
+                const x = Math.max(
+                  0,
+                  Math.min(100, ((e.touches[0].clientX - rect.left) / rect.width) * 100)
+                );
+                const y = Math.max(
+                  0,
+                  Math.min(100, ((e.touches[0].clientY - rect.top) / rect.height) * 100)
+                );
+                setLightboxOrigin({ x, y });
+              }}
+              className={`relative max-h-full max-w-full flex items-center justify-center overflow-hidden ${
+                lightboxZoom > 1 ? 'cursor-zoom-out' : 'cursor-zoom-in'
+              }`}
+            >
               <img
-                src={product.images[activeImageIdx]}
+                src={galleryImages[activeImageIdx] || galleryImages[0]}
                 alt={`${product.name} full view ${activeImageIdx + 1}`}
-                className="max-h-[75vh] sm:max-h-[80vh] max-w-full w-auto object-contain select-none"
+                style={{
+                  transform: `scale(${lightboxZoom})`,
+                  transformOrigin: `${lightboxOrigin.x}% ${lightboxOrigin.y}%`,
+                }}
+                className="max-h-[75vh] sm:max-h-[80vh] max-w-full w-auto object-contain select-none transition-transform duration-200 ease-out"
               />
               {product.hasWatermark && <ProductWatermark />}
             </div>
 
-            {product.images.length > 1 && (
+            {galleryImages.length > 1 && (
               <>
                 <button
                   type="button"
                   onClick={() =>
-                    setActiveImageIdx((i) => (i - 1 + product.images.length) % product.images.length)
+                    setActiveImageIdx((i) => (i - 1 + galleryImages.length) % galleryImages.length)
                   }
                   aria-label="Previous image"
                   className="absolute left-1 sm:left-4 top-1/2 -translate-y-1/2 w-11 h-11 rounded-full bg-[#FCFAF7]/90 text-[#111111] hover:bg-[#FCFAF7] flex items-center justify-center shadow-lg active:scale-95 transition-all"
@@ -721,7 +815,7 @@ export default function ProductDetailPage() {
                 </button>
                 <button
                   type="button"
-                  onClick={() => setActiveImageIdx((i) => (i + 1) % product.images.length)}
+                  onClick={() => setActiveImageIdx((i) => (i + 1) % galleryImages.length)}
                   aria-label="Next image"
                   className="absolute right-1 sm:right-4 top-1/2 -translate-y-1/2 w-11 h-11 rounded-full bg-[#FCFAF7]/90 text-[#111111] hover:bg-[#FCFAF7] flex items-center justify-center shadow-lg active:scale-95 transition-all"
                 >
@@ -732,12 +826,12 @@ export default function ProductDetailPage() {
           </div>
 
           {/* Bottom Thumbnail Strip */}
-          {product.images.length > 1 && (
+          {galleryImages.length > 1 && (
             <div
               onClick={(e) => e.stopPropagation()}
               className="flex items-center justify-center gap-2.5 overflow-x-auto py-1"
             >
-              {product.images.map((img, idx) => (
+              {galleryImages.map((img, idx) => (
                 <button
                   key={idx}
                   type="button"

@@ -106,6 +106,29 @@ export const productSchema = z.object({
       })
     )
     .optional(),
+  colorVariants: z
+    .array(
+      z.object({
+        name: z.string().min(1).max(80),
+        hex: z.string().max(20).optional().default('#F4EFE6'),
+        images: z
+          .array(
+            z.object({
+              url: z
+                .string()
+                .min(1)
+                .refine((u) => !u.startsWith('blob:'), 'Temporary blob URLs cannot be saved'),
+              publicId: z.string().optional().default(''),
+              isPrimary: z.boolean().optional().default(false),
+              order: z.number().int().optional().default(0),
+            })
+          )
+          .optional()
+          .default([]),
+      })
+    )
+    .optional()
+    .default([]),
 });
 
 export const variantSchema = z.object({

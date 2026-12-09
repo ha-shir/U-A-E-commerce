@@ -15,6 +15,7 @@ import {
 } from '../services/inventoryService.js';
 import { toMinorUnits, fromMinorUnits } from '../utils/precision.js';
 import { recordAuditLog } from '../services/auditService.js';
+import { syncCharityTotals } from '../services/charityService.js';
 
 export const verifyRazorpayPayment = asyncHandler(async (req, res) => {
   const { orderId, razorpayOrderId, razorpayPaymentId, razorpaySignature } = req.body;
@@ -49,6 +50,7 @@ export const verifyRazorpayPayment = asyncHandler(async (req, res) => {
     );
 
     order.paymentStatus = 'paid';
+    order.charityCounted = true;
     if (order.orderStatus === 'pending') {
       order.orderStatus = 'confirmed';
       order.statusHistory.push({
@@ -58,6 +60,7 @@ export const verifyRazorpayPayment = asyncHandler(async (req, res) => {
     }
     await commitOrderStockDeduction(order, req.user?._id || null, session);
     await order.save({ session });
+    await syncCharityTotals(session);
   });
 
   return sendSuccess(res, { order }, 'Payment verified and order confirmed');
@@ -134,6 +137,7 @@ export const handleRazorpayWebhook = asyncHandler(async (req, res) => {
             { session }
           );
           order.paymentStatus = 'paid';
+          order.charityCounted = true;
           if (order.orderStatus === 'pending') {
             order.orderStatus = 'confirmed';
             order.statusHistory.push({
@@ -143,13 +147,16 @@ export const handleRazorpayWebhook = asyncHandler(async (req, res) => {
           }
           await commitOrderStockDeduction(order, null, session);
           await order.save({ session });
+          await syncCharityTotals(session);
         });
       }
     } else if (payload.event === 'payment.failed' && paymentEntity) {
       const order = await Order.findOne({ razorpayOrderId: paymentEntity.order_id });
       if (order && order.paymentStatus !== 'paid') {
         order.paymentStatus = 'failed';
+        order.charityCounted = false;
         await order.save();
+        await syncCharityTotals();
         await Payment.findOneAndUpdate(
           { order: order._id, razorpayOrderId: paymentEntity.order_id },
           { status: 'failed', failureReason: paymentEntity.error_description || 'Payment failed' }
@@ -216,7 +223,11 @@ export const createRefund = asyncHandler(async (req, res) => {
   });
 
   order.paymentStatus = amountMinor >= order.totalMinor ? 'refunded' : 'partially_refunded';
+  if (order.paymentStatus === 'refunded') {
+    order.charityCounted = false;
+  }
   await order.save();
+  await syncCharityTotals();
 
   await recordAuditLog({
     req,
@@ -247,6 +258,7 @@ export const reconcilePendingPayments = async () => {
       if (captured) {
         await runWithOptionalTransaction(async (session) => {
           order.paymentStatus = 'paid';
+          order.charityCounted = true;
           if (order.orderStatus === 'pending') {
             order.orderStatus = 'confirmed';
             order.statusHistory.push({
@@ -256,6 +268,7 @@ export const reconcilePendingPayments = async () => {
           }
           await commitOrderStockDeduction(order, null, session);
           await order.save({ session });
+          await syncCharityTotals(session);
         });
         reconciled++;
       }

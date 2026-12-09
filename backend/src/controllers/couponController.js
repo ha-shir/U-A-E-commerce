@@ -64,3 +64,54 @@ export const deleteCoupon = asyncHandler(async (req, res) => {
   if (!coupon) throw new ApiError(404, 'Coupon not found');
   return sendSuccess(res, null, 'Coupon deleted');
 });
+
+export const validateCouponCode = asyncHandler(async (req, res) => {
+  const rawCode = String(req.body?.code || '').toUpperCase().trim();
+  const subtotal = Number(req.body?.subtotal) || 0;
+  if (!rawCode) {
+    throw new ApiError(400, 'Please enter a coupon code');
+  }
+
+  const coupon = await Coupon.findOne({ code: rawCode, isActive: true });
+  if (!coupon) {
+    throw new ApiError(404, 'Invalid or inactive coupon code');
+  }
+
+  const now = new Date();
+  if (coupon.validFrom && now < coupon.validFrom) {
+    throw new ApiError(400, 'This coupon is not active yet');
+  }
+  if (coupon.validUntil && now > coupon.validUntil) {
+    throw new ApiError(400, 'This coupon has expired');
+  }
+  if (coupon.usageLimit && coupon.usedCount >= coupon.usageLimit) {
+    throw new ApiError(400, 'Coupon usage limit reached');
+  }
+
+  const subtotalMinor = toMinorUnits(subtotal);
+  if (coupon.minOrderMinor && subtotalMinor < coupon.minOrderMinor) {
+    throw new ApiError(
+      400,
+      `Minimum order of ₹${fromMinorUnits(coupon.minOrderMinor)} required for this coupon`
+    );
+  }
+
+  let discountMinor = 0;
+  if (coupon.type === 'percentage') {
+    discountMinor = Math.round((subtotalMinor * coupon.value) / 100);
+    if (coupon.maxDiscountMinor !== null && coupon.maxDiscountMinor !== undefined) {
+      discountMinor = Math.min(discountMinor, coupon.maxDiscountMinor);
+    }
+  } else {
+    discountMinor = Math.min(subtotalMinor, toMinorUnits(coupon.value));
+  }
+
+  return sendSuccess(res, {
+    coupon: {
+      code: coupon.code,
+      type: coupon.type,
+      value: coupon.value,
+      discountAmount: fromMinorUnits(discountMinor),
+    },
+  });
+});

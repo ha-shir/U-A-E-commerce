@@ -40,6 +40,7 @@ export default function OrdersPage() {
     mutationFn: ({ id, status }) => api.patch(`/admin/orders/${id}/status`, { status }),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ['admin-orders'] });
+      qc.invalidateQueries({ queryKey: ['admin-analytics'] });
       invalidateApiCache('/settings');
       addToast('Order status updated');
     },
@@ -55,6 +56,7 @@ export default function OrdersPage() {
     mutationFn: ({ id, status }) => api.patch(`/admin/enquiries/${id}/status`, { status }),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ['admin-enquiries'] });
+      qc.invalidateQueries({ queryKey: ['admin-analytics'] });
       invalidateApiCache('/settings');
       addToast('Order status updated');
     },

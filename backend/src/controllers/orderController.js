@@ -25,6 +25,7 @@ import {
 import { createRazorpayGatewayOrder } from '../services/paymentService.js';
 import { recordAuditLog } from '../services/auditService.js';
 import { sendEmail } from '../services/emailService.js';
+import { syncCharityTotals } from '../services/charityService.js';
 
 const ALLOWED_TRANSITIONS = {
   pending: ['confirmed', 'cancelled'],
@@ -68,8 +69,8 @@ export const createOrder = asyncHandler(async (req, res) => {
     sourceCart = req.user
       ? await Cart.findOne({ user: req.user._id })
       : guestId
-      ? await Cart.findOne({ guestId })
-      : null;
+        ? await Cart.findOne({ guestId })
+        : null;
     if (!sourceCart || sourceCart.items.length === 0) {
       throw new ApiError(400, 'Your shopping bag is empty', 'EMPTY_CART');
     }
@@ -266,6 +267,7 @@ export const createOrder = asyncHandler(async (req, res) => {
           taxMinor,
           totalMinor,
           couponCode: appliedCoupon?.code || '',
+          charityCounted: b.paymentMethod === 'cod',
           notes: b.notes || '',
         },
       ],
@@ -298,6 +300,7 @@ export const createOrder = asyncHandler(async (req, res) => {
 
     if (b.paymentMethod === 'cod') {
       await commitOrderStockDeduction(order, req.user?._id || null, session);
+      await syncCharityTotals(session);
     }
 
     let gatewayOrder = null;
@@ -464,10 +467,12 @@ export const updateOrderStatus = asyncHandler(async (req, res) => {
       await commitOrderStockDeduction(order, req.user._id, session);
     }
 
-    let addCharity = false;
     if (status === 'confirmed' && !order.charityCounted) {
       order.charityCounted = true;
-      addCharity = true;
+    }
+
+    if (status === 'cancelled' || status === 'returned') {
+      order.charityCounted = false;
     }
 
     if (status === 'cancelled' && !order.stockRestored) {
@@ -475,14 +480,7 @@ export const updateOrderStatus = asyncHandler(async (req, res) => {
     }
 
     await order.save({ session });
-
-    if (addCharity) {
-      await Settings.findOneAndUpdate(
-        { key: 'default' },
-        { $inc: { charityTotal: 10 } },
-        { upsert: true, session }
-      );
-    }
+    await syncCharityTotals(session);
   });
 
   await recordAuditLog({
@@ -508,6 +506,7 @@ export const cancelMyOrder = asyncHandler(async (req, res) => {
 
   await runWithOptionalTransaction(async (session) => {
     order.orderStatus = 'cancelled';
+    order.charityCounted = false;
     order.statusHistory.push({
       status: 'cancelled',
       note: req.body.reason || 'Cancelled by customer',
@@ -515,6 +514,7 @@ export const cancelMyOrder = asyncHandler(async (req, res) => {
     });
     await restoreOrderStock(order, req.user._id, 'restock', session);
     await order.save({ session });
+    await syncCharityTotals(session);
   });
 
   return sendSuccess(res, { order }, 'Order cancelled and stock restored');

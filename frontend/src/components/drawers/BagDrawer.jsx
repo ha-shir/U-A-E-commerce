@@ -3,7 +3,7 @@ import { X, Minus, Plus, Trash2, MessageCircle } from 'lucide-react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { useStore } from '../../context/StoreContext';
 import { siteConfig } from '../../data/siteConfig';
-import { buildPaymentWhatsAppLines, getWhatsAppNumber } from '../../utils/whatsappPayment';
+import { buildProductPreviewWhatsAppMessage, getWhatsAppNumber } from '../../utils/whatsappPayment';
 
 export default function BagDrawer() {
   const navigate = useNavigate();
@@ -20,26 +20,22 @@ export default function BagDrawer() {
     liveSettings,
   } = useStore();
 
-  const buildWhatsAppOrderUrl = () => {
-    const lines = bag.map(
-      (item, idx) =>
-        `${idx + 1}. ${item.product.name} (${item.color.name}) — ${item.quantity} ${getUnitLabel(
-          item.product.sellingUnit,
-          item.quantity
-        )} = ${formatPrice(item.product.price * item.quantity)}`
-    );
-    const paymentLines = buildPaymentWhatsAppLines(liveSettings, bagSubtotal, siteConfig.brandName);
-    const message = [
-      `Hello ${siteConfig.brandName},`,
-      '',
-      'I would like to enquire / place an order for:',
-      ...lines,
-      '',
-      `Estimated Subtotal: ${formatPrice(bagSubtotal)}`,
-      ...paymentLines,
-    ].join('\n');
+  const buildItemWhatsAppUrl = (item) => {
     const waNumber = getWhatsAppNumber(liveSettings, siteConfig.whatsapp.number);
+    const message = buildProductPreviewWhatsAppMessage({
+      product: item.product,
+      quantity: item.quantity,
+      unitLabel: getUnitLabel(item.product.sellingUnit, item.quantity),
+      unitPriceFormatted: formatPrice(item.product.price),
+      lineTotalFormatted: formatPrice(item.product.price * item.quantity),
+      colorName: item.color?.name || 'Standard',
+    });
     return `https://wa.me/${waNumber}?text=${encodeURIComponent(message)}`;
+  };
+
+  const buildWhatsAppOrderUrl = () => {
+    if (bag.length === 0) return '#';
+    return buildItemWhatsAppUrl(bag[0]);
   };
 
   return (

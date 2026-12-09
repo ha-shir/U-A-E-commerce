@@ -8,6 +8,7 @@ import { env } from './config/env.js';
 import { connectDatabase } from './config/db.js';
 import { swaggerSpec } from './config/swagger.js';
 import apiRoutes from './routes/index.js';
+import { shareProductOgPage } from './controllers/productController.js';
 import { apiRateLimiter } from './middleware/rateLimiters.js';
 import { sanitizeNoSql } from './middleware/validate.js';
 import { verifyCsrf } from './middleware/csrf.js';
@@ -70,6 +71,19 @@ export function createApp() {
 
   app.get('/health', healthHandler);
   app.get('/api/health', healthHandler);
+
+  app.get(
+    '/products/:slug',
+    async (_req, _res, next) => {
+      try {
+        await connectDatabase();
+        next();
+      } catch (err) {
+        next(err);
+      }
+    },
+    shareProductOgPage
+  );
 
   app.use('/api/docs', swaggerUi.serve, swaggerUi.setup(swaggerSpec));
   app.use(

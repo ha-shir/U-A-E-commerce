@@ -40,6 +40,13 @@ export function StoreProvider({ children }) {
   const [liveCategories, setLiveCategories] = useState(null);
   const [liveCategoryList, setLiveCategoryList] = useState([]);
   const [liveHomepage, setLiveHomepage] = useState(null);
+  const [charityStats, setCharityStats] = useState({
+    totalOrders: 0,
+    totalCharityAmount: 0,
+    contributionPerOrder: 10,
+    currency: 'INR',
+    loaded: false,
+  });
 
   const [isBagOpen, setIsBagOpen] = useState(false);
   const [isWishlistOpen, setIsWishlistOpen] = useState(false);
@@ -59,29 +66,71 @@ export function StoreProvider({ children }) {
     }
   }, []);
 
+  const refreshCharityStats = useCallback(async () => {
+    try {
+      const d = await apiRequest('/charity/stats');
+      if (d?.stats) {
+        setCharityStats({
+          totalOrders: Number(d.stats.totalOrders) || 0,
+          totalCharityAmount: Number(d.stats.totalCharityAmount) || 0,
+          contributionPerOrder: Number(d.stats.contributionPerOrder) || 10,
+          currency: d.stats.currency || 'INR',
+          loaded: true,
+        });
+      }
+    } catch {
+      // ignore transient stats error
+    }
+  }, []);
+
   // Hydrate live backend settings, categories, homepage CMS, and session if API is available
   useEffect(() => {
     apiRequest('/settings')
-      .then((d) => d?.settings && setLiveSettings(d.settings))
-      .catch(() => {});
+      .then((d) => {
+        if (d?.settings) {
+          setLiveSettings(d.settings);
+          setCharityStats((prev) =>
+            prev.loaded
+              ? prev
+              : {
+                  totalOrders: Number(d.settings.charityOrdersCount) || 0,
+                  totalCharityAmount: Number(d.settings.charityTotal) || 0,
+                  contributionPerOrder: 10,
+                  currency: 'INR',
+                  loaded: true,
+                }
+          );
+        }
+      })
+      .catch(() => { });
+
+    refreshCharityStats();
 
     apiRequest('/categories')
       .then((d) => {
         if (d?.tree) setLiveCategories(d.tree);
         if (d?.categories) setLiveCategoryList(d.categories);
       })
-      .catch(() => {});
+      .catch(() => { });
 
     apiRequest('/homepage')
       .then((d) => d && setLiveHomepage(d))
-      .catch(() => {});
+      .catch(() => { });
 
     // Clean up any legacy insecure local user key
     localStorage.removeItem('maison_etoffe_dev_user');
     localStorage.removeItem('maison_etoffe_access_token');
 
     refreshUser().finally(() => setAuthLoading(false));
-  }, [refreshUser]);
+  }, [refreshUser, refreshCharityStats]);
+
+  useEffect(() => {
+    const onFocus = () => {
+      refreshCharityStats();
+    };
+    window.addEventListener('focus', onFocus);
+    return () => window.removeEventListener('focus', onFocus);
+  }, [refreshCharityStats]);
 
   useEffect(() => {
     try {
@@ -106,7 +155,7 @@ export function StoreProvider({ children }) {
     });
     if (data.accessToken) setInMemoryAccessToken(data.accessToken);
     setUser(data.user);
-    await apiRequest('/cart/merge', { method: 'POST', body: JSON.stringify({}) }).catch(() => {});
+    await apiRequest('/cart/merge', { method: 'POST', body: JSON.stringify({}) }).catch(() => { });
     return data.user;
   };
 
@@ -117,12 +166,12 @@ export function StoreProvider({ children }) {
     });
     if (data.accessToken) setInMemoryAccessToken(data.accessToken);
     setUser(data.user);
-    await apiRequest('/cart/merge', { method: 'POST', body: JSON.stringify({}) }).catch(() => {});
+    await apiRequest('/cart/merge', { method: 'POST', body: JSON.stringify({}) }).catch(() => { });
     return data.user;
   };
 
   const logoutCustomer = async () => {
-    await apiRequest('/auth/logout', { method: 'POST', body: JSON.stringify({}) }).catch(() => {});
+    await apiRequest('/auth/logout', { method: 'POST', body: JSON.stringify({}) }).catch(() => { });
     setInMemoryAccessToken(null);
     localStorage.removeItem('maison_etoffe_access_token');
     localStorage.removeItem('maison_etoffe_dev_user');
@@ -188,7 +237,7 @@ export function StoreProvider({ children }) {
           quantity: qty,
           selectedColor: color.name,
         }),
-      }).catch(() => {});
+      }).catch(() => { });
     }
 
     if (openDrawer) setIsBagOpen(true);
@@ -254,6 +303,8 @@ export function StoreProvider({ children }) {
         liveCategoryList,
         findLiveCategory,
         liveHomepage,
+        charityStats,
+        refreshCharityStats,
         bagSubtotal,
         bagCount,
         isBagOpen,

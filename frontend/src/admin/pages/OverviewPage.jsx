@@ -1,15 +1,6 @@
 import { Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { Bell, ArrowRight } from 'lucide-react';
-import {
-  ResponsiveContainer,
-  AreaChart,
-  Area,
-  XAxis,
-  YAxis,
-  Tooltip,
-  CartesianGrid,
-} from 'recharts';
 import { api } from '../services/api';
 
 export default function OverviewPage() {
@@ -19,6 +10,7 @@ export default function OverviewPage() {
       const res = await api.get('/admin/analytics');
       return res.data.data;
     },
+    refetchInterval: 15000,
   });
 
   const { data: enquiryData } = useQuery({
@@ -95,57 +87,6 @@ export default function OverviewPage() {
                 <p className="font-serif text-2xl sm:text-3xl text-[#282521]">{c.value}</p>
               </div>
             ))}
-          </div>
-
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-            <div className="lg:col-span-8 bg-[#FFFFFF] border border-[#282521]/10 p-6">
-              <h2 className="font-serif text-xl text-[#282521] mb-4">Daily Revenue Trend</h2>
-              {data?.salesTrend?.length > 0 ? (
-                <div className="h-64">
-                  <ResponsiveContainer width="100%" height="100%">
-                    <AreaChart data={data.salesTrend}>
-                      <CartesianGrid strokeDasharray="3 3" stroke="#E4D7C5" />
-                      <XAxis dataKey="date" tick={{ fontSize: 11 }} />
-                      <YAxis tick={{ fontSize: 11 }} />
-                      <Tooltip />
-                      <Area
-                        type="monotone"
-                        dataKey="revenue"
-                        stroke="#AD9065"
-                        fill="#E4D7C5"
-                        fillOpacity={0.5}
-                      />
-                    </AreaChart>
-                  </ResponsiveContainer>
-                </div>
-              ) : (
-                <p className="text-xs text-[#282521]/60 py-16 text-center">
-                  No order trend data in selected range yet.
-                </p>
-              )}
-            </div>
-
-            <div className="lg:col-span-4 bg-[#FFFFFF] border border-[#282521]/10 p-6 space-y-4">
-              <h2 className="font-serif text-xl text-[#282521]">Best-Selling Materials</h2>
-              {data?.bestSellingProducts?.length > 0 ? (
-                <div className="space-y-3">
-                  {data.bestSellingProducts.map((p) => (
-                    <div
-                      key={p.id}
-                      className="flex items-center justify-between border-b border-[#282521]/8 pb-2.5 text-xs"
-                    >
-                      <div>
-                        <p className="font-medium text-[#282521]">{p.name}</p>
-                        <p className="text-[#282521]/55">{p.quantitySold} units sold</p>
-                      </div>
-                      <span className="font-medium">₹{p.revenue.toLocaleString('en-IN')}</span>
-                    </div>
-                  ))}
-                </div>
-              ) : (
-                <p className="text-xs text-[#282521]/60">No sales recorded yet.</p>
-              )}
-            </div>
           </div>
 
           <div className="bg-[#FFFFFF] border border-[#282521]/10 p-6">

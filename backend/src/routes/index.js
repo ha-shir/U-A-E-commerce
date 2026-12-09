@@ -28,6 +28,7 @@ import {
   deleteProduct,
   addProductVariant,
   uploadMedia,
+  shareProductOgPage,
 } from '../controllers/productController.js';
 import { getInventoryOverview, adjustInventory } from '../controllers/inventoryController.js';
 import {
@@ -64,6 +65,7 @@ import {
   createCoupon,
   updateCoupon,
   deleteCoupon,
+  validateCouponCode,
 } from '../controllers/couponController.js';
 import {
   listBanners,
@@ -80,6 +82,7 @@ import {
   updateHomepageSection,
   getPublicSettings,
   updateSettings,
+  getCharityStats,
   listShippingZones,
   upsertShippingZone,
   deleteShippingZone,
@@ -172,6 +175,7 @@ router.delete('/categories/:id', requireAuth, requireAdmin, deleteCategory);
 // --- Products & Media ---
 router.get('/products', edgeCache(60, 300), optionalAuth, listProducts);
 router.get('/products/:slug', edgeCache(60, 300), optionalAuth, getProductBySlug);
+router.get('/share/product/:slug', shareProductOgPage);
 router.post('/products', requireAuth, requireAdmin, validate(productSchema), createProduct);
 router.patch('/products/:id', requireAuth, requireAdmin, validate(productSchema.partial()), updateProduct);
 router.delete('/products/:id', requireAuth, requireAdmin, deleteProduct);
@@ -231,6 +235,7 @@ router.post('/testimonials', requireAuth, requireAdmin, createTestimonial);
 router.delete('/testimonials/:id', requireAuth, requireAdmin, deleteTestimonial);
 
 // --- Coupons ---
+router.post('/coupons/validate', optionalAuth, validateCouponCode);
 router.get('/coupons', requireAuth, requireAdmin, listCoupons);
 router.post('/coupons', requireAuth, requireAdmin, validate(couponSchema), createCoupon);
 router.patch('/coupons/:id', requireAuth, requireAdmin, validate(couponSchema.partial()), updateCoupon);
@@ -248,9 +253,10 @@ router.post('/reviews', requireAuth, validate(reviewSchema), createReview);
 router.get('/admin/reviews', requireAuth, requireAdmin, listAdminReviews);
 router.patch('/admin/reviews/:id', requireAuth, requireAdmin, moderateReview);
 
-// --- Settings ---
+// --- Settings & Charity ---
 router.get('/settings', edgeCache(5, 15), getPublicSettings);
 router.put('/settings', requireAuth, requireAdmin, updateSettings);
+router.get('/charity/stats', getCharityStats);
 
 // --- Analytics & Reports ---
 router.get('/admin/analytics', requireAuth, requireAdmin, getDashboardAnalytics);

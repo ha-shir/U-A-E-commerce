@@ -209,6 +209,7 @@ export const createProduct = asyncHandler(async (req, res) => {
     shortDescription: b.shortDescription,
     description: b.description,
     images: b.images || [],
+    colorVariants: b.colorVariants || [],
     regularPriceMinor: toMinorUnits(b.regularPrice),
     salePriceMinor: b.salePrice !== null && b.salePrice !== undefined ? toMinorUnits(b.salePrice) : null,
     sellingUnit: b.sellingUnit,
@@ -228,6 +229,7 @@ export const createProduct = asyncHandler(async (req, res) => {
     isNewArrival: b.isNewArrival,
     isTrending: b.isTrending,
     isDyeable: b.isDyeable,
+    hasWatermark: Boolean(b.hasWatermark),
     isVisible: b.isVisible,
     status: b.status,
     seoTitle: b.seoTitle,
@@ -271,11 +273,13 @@ export const updateProduct = asyncHandler(async (req, res) => {
     'isNewArrival',
     'isTrending',
     'isDyeable',
+    'hasWatermark',
     'isVisible',
     'status',
     'seoTitle',
     'seoDescription',
     'images',
+    'colorVariants',
   ];
   directFields.forEach((f) => {
     if (b[f] !== undefined) updates[f] = b[f];
@@ -377,4 +381,87 @@ export const uploadMedia = asyncHandler(async (req, res) => {
   );
 
   return sendSuccess(res, { images: uploaded }, 'Images uploaded', 201);
+});
+
+function escapeHtml(str = '') {
+  return String(str)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+}
+
+export const shareProductOgPage = asyncHandler(async (req, res) => {
+  const product = await Product.findOne({ slug: req.params.slug }).lean();
+  if (!product) {
+    return res.redirect('/');
+  }
+
+  const colorQuery = String(req.query.color || '').trim().toLowerCase();
+  const matchedVariant = colorQuery
+    ? (product.colorVariants || []).find(
+        (cv) => (cv.name || '').trim().toLowerCase() === colorQuery
+      )
+    : null;
+
+  let rawImage =
+    matchedVariant?.images?.[0]?.url ||
+    product.images?.[0]?.url ||
+    '';
+
+  const forwardedProto = String(req.headers['x-forwarded-proto'] || '').split(',')[0].trim();
+  const host = req.get('host') || 'u-a-e-commerce.vercel.app';
+  const isLocalHost = /localhost|127\.0\.0\.1/i.test(host);
+  const publicOrigin = isLocalHost
+    ? 'https://u-a-e-commerce.vercel.app'
+    : `${forwardedProto || req.protocol || 'https'}://${host}`;
+
+  if (rawImage.startsWith('/')) {
+    rawImage = `${publicOrigin}${rawImage}`;
+  } else if (rawImage.startsWith('http://') && !/localhost|127\.0\.0\.1/i.test(rawImage)) {
+    rawImage = rawImage.replace(/^http:\/\//i, 'https://');
+  }
+
+  if (rawImage.includes('res.cloudinary.com') && rawImage.includes('/upload/')) {
+    rawImage = rawImage.replace('/upload/', '/upload/f_jpg,q_auto,w_800,h_800,c_fill/');
+  }
+
+  const price = fromMinorUnits(
+    product.salePriceMinor !== null && product.salePriceMinor !== undefined
+      ? product.salePriceMinor
+      : product.regularPriceMinor
+  );
+  const variantLabel = matchedVariant?.name || product.color || 'Standard';
+  const title = `${product.name} | U & A CREATIONS`;
+  const desc = `₹${price} / ${product.sellingUnit} · ${variantLabel} — Available at U & A Creations`;
+  const productPath = `/products/${encodeURIComponent(product.slug)}`;
+  const fullShareUrl = `${publicOrigin}${req.originalUrl}`;
+
+  const isApiShare = req.originalUrl.startsWith('/api/');
+
+  res.setHeader('Content-Type', 'text/html; charset=utf-8');
+  return res.status(200).send(`<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>${escapeHtml(title)}</title>
+    <meta name="description" content="${escapeHtml(desc)}" />
+    <link rel="canonical" href="${escapeHtml(fullShareUrl)}" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="U &amp; A Creations By Angel Rose" />
+    <meta property="og:url" content="${escapeHtml(fullShareUrl)}" />
+    <meta property="og:title" content="${escapeHtml(title)}" />
+    <meta property="og:description" content="${escapeHtml(desc)}" />
+    ${rawImage ? `<meta property="og:image" content="${escapeHtml(rawImage)}" />` : ''}
+    ${rawImage ? `<meta property="og:image:secure_url" content="${escapeHtml(rawImage)}" />` : ''}
+    ${rawImage ? '<meta property="og:image:type" content="image/jpeg" />' : ''}
+    ${rawImage ? '<meta property="og:image:width" content="800" />' : ''}
+    ${rawImage ? '<meta property="og:image:height" content="800" />' : ''}
+    <meta name="twitter:card" content="summary_large_image" />
+    ${isApiShare ? `<meta http-equiv="refresh" content="0;url=${productPath}" />` : ''}
+  </head>
+  <body>
+    <p><a href="${productPath}">${escapeHtml(product.name)}</a></p>
+  </body>
+</html>`);
 });

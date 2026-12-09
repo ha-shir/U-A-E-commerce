@@ -34,7 +34,7 @@ export default function CollectionPage() {
   const [searchTerm, setSearchTerm] = useState(initialQuery);
   const [selectedColor, setSelectedColor] = useState('');
   const [selectedMaterial, setSelectedMaterial] = useState('');
-  const [maxPrice, setMaxPrice] = useState(50000);
+  const [maxPrice, setMaxPrice] = useState(0);
   const [inStockOnly, setInStockOnly] = useState(false);
   const [sortBy, setSortBy] = useState('featured');
   const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
@@ -45,7 +45,7 @@ export default function CollectionPage() {
     if (searchTerm.trim()) params.set('q', searchTerm.trim());
     if (selectedColor) params.set('color', selectedColor);
     if (selectedMaterial) params.set('material', selectedMaterial);
-    if (maxPrice < 50000) params.set('maxPrice', String(maxPrice));
+    if (maxPrice > 0) params.set('maxPrice', String(maxPrice));
     if (inStockOnly) params.set('inStock', 'true');
     if (sortBy) params.set('sort', sortBy);
     return `/products?${params.toString()}`;
@@ -135,7 +135,7 @@ export default function CollectionPage() {
     setSearchTerm('');
     setSelectedColor('');
     setSelectedMaterial('');
-    setMaxPrice(50000);
+    setMaxPrice(0);
     setInStockOnly(false);
     setSearchParams({});
   };
@@ -236,12 +236,12 @@ export default function CollectionPage() {
             Max Price
           </h3>
           <span className="text-xs text-[#282521]">
-            {maxPrice >= 50000 ? 'Any' : `₹${maxPrice.toLocaleString('en-IN')}`}
+            {maxPrice <= 0 ? 'Any' : `₹${maxPrice.toLocaleString('en-IN')}`}
           </span>
         </div>
         <input
           type="range"
-          min={300}
+          min={0}
           max={50000}
           step={100}
           value={maxPrice}

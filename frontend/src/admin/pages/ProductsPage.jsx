@@ -21,6 +21,7 @@ const DECIMAL_UNITS = ['meter', 'gram', 'kilogram'];
 
 const INITIAL_FORM = {
   images: [],
+  colorVariants: [],
   name: '',
   categoryId: '',
   regularPrice: '',
@@ -52,6 +53,8 @@ export default function ProductsPage() {
   const [imageUrlInput, setImageUrlInput] = useState('');
   const [imageUrlError, setImageUrlError] = useState('');
   const [addingUrl, setAddingUrl] = useState(false);
+  const [uploadingVariantIdx, setUploadingVariantIdx] = useState(null);
+  const [variantUrlInputs, setVariantUrlInputs] = useState({});
   const sliderRef = useRef(null);
   const [formError, setFormError] = useState('');
 
@@ -262,6 +265,13 @@ export default function ProductsPage() {
     const selectedCategoryId = p.subcategory?._id || p.subcategory || p.mainCategory?._id || p.mainCategory || '';
     setForm({
       images: p.images || [],
+      colorVariants: Array.isArray(p.colorVariants)
+        ? p.colorVariants.map((cv) => ({
+            name: cv.name || '',
+            hex: cv.hex || '#651728',
+            images: Array.isArray(cv.images) ? cv.images : [],
+          }))
+        : [],
       name: p.name || '',
       categoryId: selectedCategoryId,
       regularPrice: p.regularPrice ?? '',
@@ -358,8 +368,32 @@ export default function ProductsPage() {
         order: i,
       }));
 
+    const sanitizedColorVariants = (form.colorVariants || [])
+      .filter((cv) => (cv.name || '').trim().length > 0)
+      .map((cv) => ({
+        name: cv.name.trim(),
+        hex: (cv.hex || '#F4EFE6').trim(),
+        images: (cv.images || [])
+          .filter((img) => img?.url && !img.url.startsWith('blob:'))
+          .map((img, i) => ({
+            url: img.url,
+            publicId: img.publicId || '',
+            isPrimary: i === 0,
+            order: i,
+          })),
+      }));
+
+    const finalImages =
+      sanitizedImages.length > 0
+        ? sanitizedImages
+        : sanitizedColorVariants[0]?.images || [];
+
     saveMutation.mutate({
-      images: sanitizedImages,
+      images: finalImages,
+      colorVariants: sanitizedColorVariants,
+      ...(sanitizedColorVariants[0]
+        ? { color: sanitizedColorVariants[0].name, colorHex: sanitizedColorVariants[0].hex }
+        : {}),
       name: form.name.trim(),
       mainCategory,
       subcategory,
@@ -844,6 +878,208 @@ export default function ProductsPage() {
                     className="w-full px-3 py-2.5 border border-[#282521]/20 focus:outline-none focus:border-[#AD9065]"
                   />
                 </div>
+              </div>
+
+              {/* Color Variants (Multiple Views per Color — Flipkart-style) */}
+              <div className="border border-[#282521]/15 bg-[#FDF9F4]/60 p-4 space-y-4">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div>
+                    <p className="uppercase tracking-[0.14em] font-semibold text-[#282521]">
+                      Color Variants &amp; Multiple Photos per Color{' '}
+                      <span className="text-[#282521]/45 font-normal">(Optional)</span>
+                    </p>
+                    <p className="text-[11px] text-[#282521]/60 mt-0.5">
+                      Add each color (e.g. Sky Blue, Rose Pink) and upload multiple views for that color.
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setForm((prev) => ({
+                        ...prev,
+                        colorVariants: [
+                          ...(prev.colorVariants || []),
+                          { name: '', hex: '#651728', images: [] },
+                        ],
+                      }))
+                    }
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-[#282521] text-[#F8F5EF] text-[10px] uppercase tracking-[0.14em] hover:bg-[#651728] transition-colors cursor-pointer"
+                  >
+                    <Plus className="w-3.5 h-3.5" />
+                    <span>Add Color</span>
+                  </button>
+                </div>
+
+                {(form.colorVariants || []).map((cv, vIdx) => (
+                  <div
+                    key={vIdx}
+                    className="bg-white border border-[#282521]/12 p-3.5 space-y-3"
+                  >
+                    <div className="flex flex-wrap items-center gap-3">
+                      <input
+                        placeholder="Color Name (e.g. Sky Blue)"
+                        value={cv.name}
+                        onChange={(e) => {
+                          const val = e.target.value;
+                          setForm((prev) => {
+                            const next = [...(prev.colorVariants || [])];
+                            next[vIdx] = { ...next[vIdx], name: val };
+                            return { ...prev, colorVariants: next };
+                          });
+                        }}
+                        className="flex-1 min-w-[160px] px-3 py-2 border border-[#282521]/20 focus:outline-none focus:border-[#AD9065]"
+                      />
+                      <label className="flex items-center gap-2 text-[11px] text-[#282521]/75">
+                        <span>Shade</span>
+                        <input
+                          type="color"
+                          value={cv.hex || '#651728'}
+                          onChange={(e) => {
+                            const val = e.target.value;
+                            setForm((prev) => {
+                              const next = [...(prev.colorVariants || [])];
+                              next[vIdx] = { ...next[vIdx], hex: val };
+                              return { ...prev, colorVariants: next };
+                            });
+                          }}
+                          className="w-8 h-8 border border-[#282521]/20 cursor-pointer bg-transparent p-0"
+                        />
+                      </label>
+                      <label className="inline-flex items-center gap-1.5 px-3 py-2 border border-[#282521]/25 bg-[#F8F5EF] cursor-pointer hover:bg-[#282521] hover:text-white transition-colors">
+                        <Upload className="w-3.5 h-3.5" />
+                        <span>
+                          {uploadingVariantIdx === vIdx ? 'Uploading...' : 'Upload Photos'}
+                        </span>
+                        <input
+                          type="file"
+                          multiple
+                          accept="image/*"
+                          onChange={async (e) => {
+                            const files = Array.from(e.target.files || []);
+                            if (!files.length) return;
+                            setUploadingVariantIdx(vIdx);
+                            try {
+                              const fd = new FormData();
+                              files.forEach((f) => fd.append('images', f));
+                              const res = await api.post('/products/upload', fd, {
+                                headers: { 'Content-Type': 'multipart/form-data' },
+                              });
+                              const uploaded = res.data?.data?.images || [];
+                              if (uploaded.length) {
+                                setForm((prev) => {
+                                  const next = [...(prev.colorVariants || [])];
+                                  const curImgs = next[vIdx]?.images || [];
+                                  next[vIdx] = {
+                                    ...next[vIdx],
+                                    images: [
+                                      ...curImgs,
+                                      ...uploaded.map((u, idx) => ({
+                                        url: u.url,
+                                        publicId: u.publicId || '',
+                                        isPrimary: curImgs.length + idx === 0,
+                                        order: curImgs.length + idx,
+                                      })),
+                                    ],
+                                  };
+                                  return { ...prev, colorVariants: next };
+                                });
+                                addToast(`Uploaded ${uploaded.length} photo(s) for ${cv.name || 'color'}`);
+                              }
+                            } catch {
+                              addToast('Failed to upload color photos', 'error');
+                            } finally {
+                              setUploadingVariantIdx(null);
+                              e.target.value = '';
+                            }
+                          }}
+                          className="hidden"
+                        />
+                      </label>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setForm((prev) => ({
+                            ...prev,
+                            colorVariants: (prev.colorVariants || []).filter((_, i) => i !== vIdx),
+                          }))
+                        }
+                        title="Remove color"
+                        className="p-2 text-red-700 hover:text-red-900 cursor-pointer"
+                      >
+                        <Trash2 className="w-4 h-4" />
+                      </button>
+                    </div>
+
+                    {/* Paste URL option for this color */}
+                    <div className="flex gap-2">
+                      <input
+                        placeholder="Or paste image URL for this color..."
+                        value={variantUrlInputs[vIdx] || ''}
+                        onChange={(e) =>
+                          setVariantUrlInputs((prev) => ({ ...prev, [vIdx]: e.target.value }))
+                        }
+                        className="flex-1 px-3 py-1.5 border border-[#282521]/15 text-[11px]"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const url = (variantUrlInputs[vIdx] || '').trim();
+                          if (!url) return;
+                          setForm((prev) => {
+                            const next = [...(prev.colorVariants || [])];
+                            const curImgs = next[vIdx]?.images || [];
+                            next[vIdx] = {
+                              ...next[vIdx],
+                              images: [
+                                ...curImgs,
+                                { url, publicId: '', isPrimary: curImgs.length === 0, order: curImgs.length },
+                              ],
+                            };
+                            return { ...prev, colorVariants: next };
+                          });
+                          setVariantUrlInputs((prev) => ({ ...prev, [vIdx]: '' }));
+                        }}
+                        className="px-3 py-1.5 border border-[#282521]/20 text-[10px] uppercase tracking-[0.14em] hover:bg-[#282521] hover:text-white transition-colors"
+                      >
+                        Add URL
+                      </button>
+                    </div>
+
+                    {cv.images?.length > 0 && (
+                      <div className="grid grid-cols-4 sm:grid-cols-6 gap-2 pt-1">
+                        {cv.images.map((img, iIdx) => (
+                          <div
+                            key={iIdx}
+                            className="relative aspect-[3/4] border border-[#282521]/15 bg-[#F8F5EF] overflow-hidden group"
+                          >
+                            <img
+                              src={img.url}
+                              alt=""
+                              className="w-full h-full object-cover"
+                            />
+                            <button
+                              type="button"
+                              onClick={() =>
+                                setForm((prev) => {
+                                  const next = [...(prev.colorVariants || [])];
+                                  next[vIdx] = {
+                                    ...next[vIdx],
+                                    images: (next[vIdx]?.images || []).filter((_, j) => j !== iIdx),
+                                  };
+                                  return { ...prev, colorVariants: next };
+                                })
+                              }
+                              aria-label="Remove photo"
+                              className="absolute top-1 right-1 w-5 h-5 rounded-full bg-[#111111]/80 text-white flex items-center justify-center opacity-85 hover:opacity-100"
+                            >
+                              <X className="w-3 h-3" />
+                            </button>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                ))}
               </div>
 
               {/* 10. Description */}

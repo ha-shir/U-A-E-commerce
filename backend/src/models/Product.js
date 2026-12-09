@@ -10,6 +10,15 @@ const productImageSchema = new mongoose.Schema(
   { _id: true }
 );
 
+const colorVariantSchema = new mongoose.Schema(
+  {
+    name: { type: String, required: true, trim: true },
+    hex: { type: String, default: '#F4EFE6', trim: true },
+    images: { type: [productImageSchema], default: [] },
+  },
+  { _id: true }
+);
+
 const productSchema = new mongoose.Schema(
   {
     name: { type: String, required: true, trim: true, maxlength: 180 },
@@ -30,6 +39,7 @@ const productSchema = new mongoose.Schema(
     shortDescription: { type: String, default: '', trim: true, maxlength: 320 },
     description: { type: String, default: '', trim: true },
     images: { type: [productImageSchema], default: [] },
+    colorVariants: { type: [colorVariantSchema], default: [] },
     regularPriceMinor: { type: Number, required: true, min: 0 },
     salePriceMinor: { type: Number, default: null, min: 0 },
     sellingUnit: {

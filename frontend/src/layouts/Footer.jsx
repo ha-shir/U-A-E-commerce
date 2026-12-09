@@ -11,11 +11,9 @@ import {
   Sparkles,
   Truck,
   ShieldCheck,
-  Layers,
   MessageCircle,
 } from 'lucide-react';
 import { siteConfig } from '../data/siteConfig';
-import { useStore } from '../context/StoreContext';
 
 function FooterColumn({ title, children }) {
   const [open, setOpen] = useState(false);
@@ -34,9 +32,8 @@ function FooterColumn({ title, children }) {
           <span className="hidden md:block w-6 h-[1.5px] bg-[#B89A68]" />
         </div>
         <ChevronDown
-          className={`w-4 h-4 text-[#651728] md:hidden transition-transform duration-200 ${
-            open ? 'rotate-180' : ''
-          }`}
+          className={`w-4 h-4 text-[#651728] md:hidden transition-transform duration-200 ${open ? 'rotate-180' : ''
+            }`}
         />
       </button>
       <div className={`${open ? 'block pb-5' : 'hidden'} md:block`}>{children}</div>
@@ -61,9 +58,8 @@ function MobileAccordionRow({ title, Icon, children }) {
           </span>
         </span>
         <ChevronDown
-          className={`w-4 h-4 text-[#651728] transition-transform duration-200 ${
-            open ? 'rotate-180' : ''
-          }`}
+          className={`w-4 h-4 text-[#651728] transition-transform duration-200 ${open ? 'rotate-180' : ''
+            }`}
         />
       </button>
       {open && <div className="pb-4 pl-8 pr-2">{children}</div>}
@@ -97,7 +93,6 @@ const ATELIER_PROMISES = [
 ];
 
 export default function Footer() {
-  const { liveCategories } = useStore();
   return (
     <footer className="relative overflow-hidden bg-[#FAF9F6] border-t border-[#E9DFD1] text-[#292622]">
       {/* ===================================================================
@@ -160,28 +155,8 @@ export default function Footer() {
             <span className="flex-1 h-px bg-[#B89A68]/50" />
           </div>
 
-          {/* 3 Collapsible Accordion Rows */}
+          {/* Collapsible Accordion Rows */}
           <div>
-            <MobileAccordionRow title="Collections" Icon={Layers}>
-              <ul className="space-y-2.5 text-[13px] text-[#292622]/85">
-                {(liveCategories || []).map((cat) => (
-                  <li key={cat.slug}>
-                    <Link to={`/collections/${cat.slug}`} className="hover:text-[#651728]">
-                      {cat.name}
-                    </Link>
-                  </li>
-                ))}
-                <li>
-                  <Link
-                    to="/collections/all"
-                    className="hover:text-[#651728]"
-                  >
-                    All Products
-                  </Link>
-                </li>
-              </ul>
-            </MobileAccordionRow>
-
             <MobileAccordionRow title="Quick Links" Icon={Scissors}>
               <ul className="space-y-2.5 text-[13px] text-[#292622]/85">
                 <li>
@@ -212,6 +187,11 @@ export default function Footer() {
                 <li>
                   <Link to="/terms-of-service" className="hover:text-[#651728]">
                     Terms of Service
+                  </Link>
+                </li>
+                <li>
+                  <Link to="/charity" className="hover:text-[#651728]">
+                    Your Order, Their Smile
                   </Link>
                 </li>
               </ul>
@@ -289,7 +269,7 @@ export default function Footer() {
         <div className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-10 py-12 pb-[max(3rem,env(safe-area-inset-bottom))] md:py-16 lg:py-20">
           <div className="grid grid-cols-1 md:grid-cols-12 gap-10 lg:gap-12">
             {/* Brand Column (Logo Section Preserved) */}
-            <div className="md:col-span-4 lg:col-span-4 space-y-5">
+            <div className="md:col-span-5 lg:col-span-5 space-y-5">
               <Link to="/" className="inline-flex items-center gap-3">
                 <img
                   src="/images/logo-emblem.png"
@@ -322,34 +302,8 @@ export default function Footer() {
               </div>
             </div>
 
-            {/* Shop Categories */}
-            <div className="md:col-span-3 lg:col-span-2">
-              <FooterColumn title="Collections">
-                <ul className="space-y-3 text-sm text-[#292622]/90">
-                  {(liveCategories || []).map((cat) => (
-                    <li key={cat.slug}>
-                      <Link
-                        to={`/collections/${cat.slug}`}
-                        className="inline-block hover:text-[#6D1A2B] hover:translate-x-0.5 transition-all"
-                      >
-                        {cat.name}
-                      </Link>
-                    </li>
-                  ))}
-                  <li>
-                    <Link
-                      to="/collections/all"
-                      className="inline-block hover:text-[#6D1A2B] hover:translate-x-0.5 transition-all"
-                    >
-                      All Products
-                    </Link>
-                  </li>
-                </ul>
-              </FooterColumn>
-            </div>
-
             {/* Quick Links */}
-            <div className="md:col-span-2 lg:col-span-3">
+            <div className="md:col-span-3 lg:col-span-3">
               <FooterColumn title="Quick Links">
                 <ul className="space-y-3 text-sm text-[#282521]/80">
                   <li>
@@ -400,12 +354,20 @@ export default function Footer() {
                       Terms of Service
                     </Link>
                   </li>
+                  <li>
+                    <Link
+                      to="/charity"
+                      className="inline-block hover:text-[#6D1A2B] hover:translate-x-0.5 transition-all"
+                    >
+                      Your Order, Their Smile
+                    </Link>
+                  </li>
                 </ul>
               </FooterColumn>
             </div>
 
             {/* Showroom Contact */}
-            <div className="md:col-span-3 lg:col-span-3">
+            <div className="md:col-span-4 lg:col-span-4">
               <FooterColumn title="Studio Contact">
                 <div className="rounded-xl border border-[#E9DFD1] bg-[#FFFFFF] p-4 sm:p-5 space-y-3 text-sm text-[#292622] shadow-[0_4px_16px_rgba(41,38,34,0.03)]">
                   <div className="flex items-start gap-2.5">

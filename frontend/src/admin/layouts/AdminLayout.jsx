@@ -10,6 +10,7 @@ import {
   ShoppingCart,
   Users,
   CreditCard,
+  Tag,
   Settings,
   Image,
   Quote,
@@ -29,6 +30,7 @@ const navItems = [
   { to: '/admin/orders', label: 'Orders', icon: ShoppingCart },
   { to: '/admin/customers', label: 'Customers', icon: Users },
   { to: '/admin/payments', label: 'Payments', icon: CreditCard },
+  { to: '/admin/coupons', label: 'Coupons', icon: Tag },
   { to: '/admin/settings', label: 'Settings', icon: Settings },
 ];
 

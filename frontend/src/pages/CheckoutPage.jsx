@@ -6,7 +6,7 @@ import { useStore } from '../context/StoreContext';
 import { siteConfig } from '../data/siteConfig';
 import { apiRequest } from '../services/api';
 import { usePageMeta } from '../hooks/usePageMeta';
-import { buildPaymentWhatsAppLines, resolvePublicUrl } from '../utils/whatsappPayment';
+import { buildProductPreviewWhatsAppMessage, resolvePublicUrl } from '../utils/whatsappPayment';
 
 export default function CheckoutPage() {
   usePageMeta('Checkout', 'Complete your bespoke textile order.');
@@ -57,14 +57,38 @@ export default function CheckoutPage() {
   }, [user]);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
+  const [appliedCoupon, setAppliedCoupon] = useState(null);
+  const [couponStatus, setCouponStatus] = useState({ loading: false, error: '' });
 
   const shippingEnabled = liveSettings?.shippingEnabled !== false;
   const flatShipping = liveSettings?.flatShipping ?? 150;
   const freeAbove = liveSettings?.freeShippingAbove ?? 2500;
   const shipping =
     !shippingEnabled || bagSubtotal >= freeAbove || bagSubtotal === 0 ? 0 : flatShipping;
-  const discount = 0;
+  const discount = appliedCoupon
+    ? appliedCoupon.type === 'percentage'
+      ? Math.round((bagSubtotal * appliedCoupon.value) / 100)
+      : Math.min(bagSubtotal, appliedCoupon.value)
+    : 0;
   const estimatedTotal = Math.max(0, bagSubtotal - discount + shipping);
+
+  const handleApplyCoupon = async () => {
+    const code = form.couponCode.trim().toUpperCase();
+    if (!code) return;
+    setCouponStatus({ loading: true, error: '' });
+    try {
+      const data = await apiRequest('/coupons/validate', {
+        method: 'POST',
+        body: JSON.stringify({ code, subtotal: bagSubtotal }),
+      });
+      setAppliedCoupon(data.coupon);
+      setForm((prev) => ({ ...prev, couponCode: data.coupon.code }));
+      setCouponStatus({ loading: false, error: '' });
+    } catch (err) {
+      setAppliedCoupon(null);
+      setCouponStatus({ loading: false, error: err.message || 'Invalid coupon code' });
+    }
+  };
 
   const rawWhatsapp =
     import.meta.env.VITE_WHATSAPP_NUMBER ||
@@ -77,10 +101,11 @@ export default function CheckoutPage() {
   const upiQrUrl = resolvePublicUrl(liveSettings?.upiQrImage?.url);
   const upiPayLink = upiId
     ? `upi://pay?pa=${encodeURIComponent(upiId)}&pn=${encodeURIComponent(
-        siteConfig.brandName
-      )}&am=${estimatedTotal.toFixed(2)}&cu=INR`
+      siteConfig.brandName
+    )}&am=${estimatedTotal.toFixed(2)}&cu=INR`
     : '';
   const [generatedQrUrl, setGeneratedQrUrl] = useState('');
+  const [remainingWhatsappItems, setRemainingWhatsappItems] = useState([]);
 
   useEffect(() => {
     if (upiQrUrl || !upiPayLink) {
@@ -116,42 +141,19 @@ export default function CheckoutPage() {
     return '';
   };
 
-  const buildWhatsAppMessage = () => {
-    const productLines = bag.map((item, idx) => {
-      const unitLabel = getUnitLabel(item.product.sellingUnit, item.quantity);
-      const lineTotal = item.product.price * item.quantity;
-      const colorName = item.color?.name || 'Standard';
-      return `${idx + 1}. ${item.product.name}\n   Shade / Variant: ${colorName}\n   Quantity: ${item.quantity} ${unitLabel}\n   Unit Price: ${formatPrice(
-        item.product.price
-      )} / ${item.product.sellingUnit}\n   Item Total: ${formatPrice(lineTotal)}`;
+  const buildItemWhatsAppUrl = (item) => {
+    const unitLabel = getUnitLabel(item.product.sellingUnit, item.quantity);
+    const lineTotal = item.product.price * item.quantity;
+    const colorName = item.color?.name || 'Standard';
+    const message = buildProductPreviewWhatsAppMessage({
+      product: item.product,
+      quantity: item.quantity,
+      unitLabel,
+      unitPriceFormatted: formatPrice(item.product.price),
+      lineTotalFormatted: formatPrice(lineTotal),
+      colorName,
     });
-
-    const lines = [
-      `NEW ORDER ENQUIRY — ${siteConfig.brandName}`,
-      '',
-      'CUSTOMER DETAILS',
-      `Full Name: ${form.customerName.trim()}`,
-      `Email: ${form.customerEmail.trim()}`,
-      `Phone: ${form.customerPhone.trim()}`,
-      `Address: ${form.line1.trim()}${form.line2.trim() ? `, ${form.line2.trim()}` : ''}`,
-      `City: ${form.city.trim()}`,
-      `State: ${form.state.trim()}`,
-      `Pincode: ${form.pincode.trim()}`,
-      `Order Method: WhatsApp Order Confirmation`,
-      ...(form.couponCode.trim() ? [`Coupon Code: ${form.couponCode.trim()}`] : []),
-      '',
-      'ORDER ITEMS',
-      ...productLines,
-      '',
-      'ORDER SUMMARY',
-      `Subtotal: ${formatPrice(bagSubtotal)}`,
-      ...(discount > 0 ? [`Coupon Discount: -${formatPrice(discount)}`] : []),
-      `Shipping: ${shipping === 0 ? 'Complimentary' : formatPrice(shipping)}`,
-      `Final Payable Amount: ${formatPrice(estimatedTotal)}`,
-      ...buildPaymentWhatsAppLines(liveSettings, estimatedTotal, siteConfig.brandName),
-    ];
-
-    return lines.join('\n');
+    return `https://wa.me/${whatsappNumber}?text=${encodeURIComponent(message)}`;
   };
 
   const handleSubmit = (e) => {
@@ -195,14 +197,18 @@ export default function CheckoutPage() {
           lineTotal: item.product.price * item.quantity,
         })),
       }),
-    }).catch(() => {});
+    }).catch(() => { });
 
-    const encodedMessage = encodeURIComponent(buildWhatsAppMessage());
-    const whatsappUrl = `https://wa.me/${whatsappNumber}?text=${encodedMessage}`;
+    const firstUrl = buildItemWhatsAppUrl(bag[0]);
+    if (bag.length > 1) {
+      setRemainingWhatsappItems(bag.slice(1));
+    } else {
+      setRemainingWhatsappItems([]);
+    }
 
-    const opened = window.open(whatsappUrl, '_blank', 'noopener,noreferrer');
+    const opened = window.open(firstUrl, '_blank', 'noopener,noreferrer');
     if (!opened) {
-      window.location.href = whatsappUrl;
+      window.location.href = firstUrl;
     }
 
     setTimeout(() => {
@@ -323,12 +329,52 @@ export default function CheckoutPage() {
 
           <div>
             <label className="block uppercase tracking-[0.16em] text-[#282521]/70 mb-1.5">Coupon Code</label>
-            <input
-              value={form.couponCode}
-              onChange={(e) => setForm({ ...form, couponCode: e.target.value.toUpperCase() })}
-              placeholder="Optional"
-              className="w-full px-3.5 py-3 bg-transparent border border-[#282521]/20 focus:outline-none focus:border-[#AD9065]"
-            />
+            <div className="flex gap-2">
+              <input
+                value={form.couponCode}
+                onChange={(e) => {
+                  setForm({ ...form, couponCode: e.target.value.toUpperCase() });
+                  if (appliedCoupon) setAppliedCoupon(null);
+                  if (couponStatus.error) setCouponStatus({ loading: false, error: '' });
+                }}
+                placeholder="Optional"
+                className="flex-1 px-3.5 py-3 bg-transparent border border-[#282521]/20 focus:outline-none focus:border-[#AD9065]"
+              />
+              {appliedCoupon ? (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setAppliedCoupon(null);
+                    setForm((prev) => ({ ...prev, couponCode: '' }));
+                    setCouponStatus({ loading: false, error: '' });
+                  }}
+                  className="px-4 py-3 border border-[#651728]/40 text-[#651728] text-[11px] uppercase tracking-[0.14em] hover:bg-[#651728] hover:text-white transition-colors"
+                >
+                  Remove
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  disabled={!form.couponCode.trim() || couponStatus.loading}
+                  onClick={handleApplyCoupon}
+                  className="px-5 py-3 bg-[#282521] text-[#FCFAF7] text-[11px] uppercase tracking-[0.14em] hover:bg-[#651728] disabled:opacity-40 transition-colors"
+                >
+                  {couponStatus.loading ? 'Applying...' : 'Apply'}
+                </button>
+              )}
+            </div>
+            {couponStatus.error && (
+              <p className="text-[11px] text-red-700 mt-1.5">{couponStatus.error}</p>
+            )}
+            {appliedCoupon && (
+              <p className="text-[11px] text-emerald-800 mt-1.5 font-medium">
+                Coupon <strong>{appliedCoupon.code}</strong> applied —{' '}
+                {appliedCoupon.type === 'percentage'
+                  ? `${appliedCoupon.value}% off`
+                  : `₹${appliedCoupon.value} off`}{' '}
+                (-{formatPrice(discount)})
+              </p>
+            )}
           </div>
 
           <div className="space-y-2.5">
@@ -344,6 +390,35 @@ export default function CheckoutPage() {
                   : `PLACE ORDER VIA WHATSAPP (${formatPrice(estimatedTotal)})`}
               </span>
             </button>
+
+            {remainingWhatsappItems.length > 0 && (
+              <div className="p-4 bg-[#F5EFE6] border border-[#B89A68]/45 space-y-2.5">
+                <p className="text-[11px] uppercase tracking-[0.16em] text-[#651728] font-semibold">
+                  Send Remaining Product Previews ({remainingWhatsappItems.length})
+                </p>
+                <p className="text-xs text-[#282521]/75">
+                  Tap each product below to send its individual WhatsApp image preview:
+                </p>
+                <div className="space-y-2">
+                  {remainingWhatsappItems.map((item, idx) => (
+                    <a
+                      key={`${item.product.id || item.product._id}-${item.color?.name || idx}`}
+                      href={buildItemWhatsAppUrl(item)}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="w-full px-4 py-2.5 bg-[#FCFAF7] border border-[#282521]/20 hover:border-[#651728] text-xs text-[#111111] flex items-center justify-between gap-2 transition-colors"
+                    >
+                      <span className="truncate font-medium">
+                        {idx + 2}. {item.product.name} ({item.quantity} {getUnitLabel(item.product.sellingUnit, item.quantity)})
+                      </span>
+                      <span className="inline-flex items-center gap-1 text-[11px] uppercase tracking-[0.14em] text-[#651728] shrink-0 font-semibold">
+                        <MessageCircle className="w-3.5 h-3.5" /> Send
+                      </span>
+                    </a>
+                  ))}
+                </div>
+              </div>
+            )}
             <p className="text-[11px] text-[#282521]/65 text-center">
               Your order details will be shared directly with our team via WhatsApp for confirmation.
             </p>
@@ -371,6 +446,12 @@ export default function CheckoutPage() {
               <span className="text-[#282521]/70">Subtotal</span>
               <span>{formatPrice(bagSubtotal)}</span>
             </div>
+            {discount > 0 && (
+              <div className="flex justify-between text-emerald-800">
+                <span>Coupon Discount ({appliedCoupon?.code})</span>
+                <span>-{formatPrice(discount)}</span>
+              </div>
+            )}
             <div className="flex justify-between">
               <span className="text-[#282521]/70">Shipping</span>
               <span>{shipping === 0 ? 'Complimentary' : formatPrice(shipping)}</span>

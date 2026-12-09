@@ -18,7 +18,7 @@ import AccountPage from './pages/AccountPage';
 import LoginPage from './pages/LoginPage';
 import RegisterPage from './pages/RegisterPage';
 import ForgotPasswordPage from './pages/ForgotPasswordPage';
-import { AboutPage, ContactPage, PolicyPage, NotFoundPage } from './pages/EditorialPages';
+import { AboutPage, ContactPage, PolicyPage, NotFoundPage, CharityPage } from './pages/EditorialPages';
 import { termsIntro, termsSections, termsOutro } from './data/termsOfServiceData';
 
 const AdminApp = lazy(() => import('./admin/App'));
@@ -332,6 +332,7 @@ function StorefrontShell() {
             <Route path="/forgot-password" element={<ForgotPasswordPage />} />
             <Route path="/about" element={<AboutPage />} />
             <Route path="/contact" element={<ContactPage />} />
+            <Route path="/charity" element={<CharityPage />} />
             <Route
               path="/shipping-policy"
               element={<PolicyPage title="Shipping Policy" sections={shippingSections} />}
