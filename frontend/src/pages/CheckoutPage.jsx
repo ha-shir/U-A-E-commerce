@@ -1,5 +1,5 @@
-import { useState, useEffect } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { useState, useEffect, useMemo } from 'react';
+import { Link, useNavigate, useLocation, useSearchParams } from 'react-router-dom';
 import { MessageCircle, QrCode, ExternalLink } from 'lucide-react';
 import QRCode from 'qrcode';
 import { useStore } from '../context/StoreContext';
@@ -11,7 +11,26 @@ import { buildPaymentWhatsAppLines, buildProductPreviewWhatsAppMessage, getProdu
 export default function CheckoutPage() {
   usePageMeta('Checkout', 'Complete your bespoke textile order.');
   const navigate = useNavigate();
+  const location = useLocation();
+  const [searchParams] = useSearchParams();
   const { bag, bagSubtotal, formatPrice, getUnitLabel, user, authLoading, liveSettings } = useStore();
+
+  const buyNowItem = useMemo(() => {
+    if (searchParams.get('buyNow') !== '1') return null;
+    if (location.state?.buyNowItem?.product) return location.state.buyNowItem;
+    try {
+      const saved = sessionStorage.getItem('maison_etoffe_buy_now_v1');
+      const parsed = saved ? JSON.parse(saved) : null;
+      return parsed?.product ? parsed : null;
+    } catch {
+      return null;
+    }
+  }, [searchParams, location.state]);
+
+  const checkoutItems = buyNowItem ? [buyNowItem] : bag;
+  const checkoutSubtotal = buyNowItem
+    ? Number(buyNowItem.product?.price || 0) * Number(buyNowItem.quantity || 1)
+    : bagSubtotal;
 
   useEffect(() => {
     if (!authLoading && !user) {
@@ -64,13 +83,13 @@ export default function CheckoutPage() {
   const flatShipping = liveSettings?.flatShipping ?? 150;
   const freeAbove = liveSettings?.freeShippingAbove ?? 2500;
   const shipping =
-    !shippingEnabled || bagSubtotal >= freeAbove || bagSubtotal === 0 ? 0 : flatShipping;
+    !shippingEnabled || checkoutSubtotal >= freeAbove || checkoutSubtotal === 0 ? 0 : flatShipping;
   const discount = appliedCoupon
     ? appliedCoupon.type === 'percentage'
-      ? Math.round((bagSubtotal * appliedCoupon.value) / 100)
-      : Math.min(bagSubtotal, appliedCoupon.value)
+      ? Math.round((checkoutSubtotal * appliedCoupon.value) / 100)
+      : Math.min(checkoutSubtotal, appliedCoupon.value)
     : 0;
-  const estimatedTotal = Math.max(0, bagSubtotal - discount + shipping);
+  const estimatedTotal = Math.max(0, checkoutSubtotal - discount + shipping);
 
   const handleApplyCoupon = async () => {
     const code = form.couponCode.trim().toUpperCase();
@@ -79,7 +98,7 @@ export default function CheckoutPage() {
     try {
       const data = await apiRequest('/coupons/validate', {
         method: 'POST',
-        body: JSON.stringify({ code, subtotal: bagSubtotal }),
+        body: JSON.stringify({ code, subtotal: checkoutSubtotal }),
       });
       setAppliedCoupon(data.coupon);
       setForm((prev) => ({ ...prev, couponCode: data.coupon.code }));
@@ -118,7 +137,7 @@ export default function CheckoutPage() {
   }, [upiQrUrl, upiPayLink]);
 
   const validateCheckout = () => {
-    if (bag.length === 0) return 'Your shopping bag is empty.';
+    if (checkoutItems.length === 0) return 'Your shopping bag is empty.';
     if (!form.customerName.trim() || form.customerName.trim().length < 2) {
       return 'Please enter your full name.';
     }
@@ -222,7 +241,7 @@ export default function CheckoutPage() {
         shippingAmount: shipping,
         totalAmount: estimatedTotal,
         source: 'checkout',
-        items: bag.map((item) => ({
+        items: checkoutItems.map((item) => ({
           productId: String(item.product.id || item.product._id || ''),
           productName: item.product.name,
           productSlug: item.product.slug || '',
@@ -238,9 +257,9 @@ export default function CheckoutPage() {
       }),
     }).catch(() => { });
 
-    const firstUrl = buildItemWhatsAppUrl(bag[0]);
-    if (bag.length > 1) {
-      setRemainingWhatsappItems(bag.slice(1));
+    const firstUrl = buildItemWhatsAppUrl(checkoutItems[0]);
+    if (checkoutItems.length > 1) {
+      setRemainingWhatsappItems(checkoutItems.slice(1));
     } else {
       setRemainingWhatsappItems([]);
     }
@@ -265,7 +284,7 @@ export default function CheckoutPage() {
     );
   }
 
-  if (bag.length === 0) {
+  if (checkoutItems.length === 0) {
     return (
       <main className="max-w-2xl mx-auto px-4 py-24 text-center space-y-4">
         <h1 className="font-serif text-4xl text-[#282521]">Your Bag is Empty</h1>
@@ -467,12 +486,12 @@ export default function CheckoutPage() {
         <aside className="lg:col-span-5 bg-[#E4D7C5]/30 border border-[#282521]/10 p-6 sm:p-8 space-y-5 self-start">
           <h2 className="font-serif text-2xl text-[#282521]">Order Summary</h2>
           <div className="divide-y divide-[#282521]/10">
-            {bag.map((item) => (
-              <div key={`${item.product.id}-${item.color.name}`} className="py-3 flex justify-between gap-3 text-xs">
+            {checkoutItems.map((item, idx) => (
+              <div key={`${item.product.id || item.product._id}-${item.color?.name || idx}`} className="py-3 flex justify-between gap-3 text-xs">
                 <div>
                   <p className="font-serif text-base text-[#282521]">{item.product.name}</p>
                   <p className="text-[#282521]/60">
-                    {item.color.name} · {item.quantity} {getUnitLabel(item.product.sellingUnit, item.quantity)}
+                    {item.color?.name || 'Standard'} · {item.quantity} {getUnitLabel(item.product.sellingUnit, item.quantity)}
                   </p>
                 </div>
                 <span className="font-medium">{formatPrice(item.product.price * item.quantity)}</span>
@@ -483,7 +502,7 @@ export default function CheckoutPage() {
           <div className="border-t border-[#282521]/15 pt-4 space-y-2 text-xs">
             <div className="flex justify-between">
               <span className="text-[#282521]/70">Subtotal</span>
-              <span>{formatPrice(bagSubtotal)}</span>
+              <span>{formatPrice(checkoutSubtotal)}</span>
             </div>
             {discount > 0 && (
               <div className="flex justify-between text-emerald-800">

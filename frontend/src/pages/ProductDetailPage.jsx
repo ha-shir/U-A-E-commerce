@@ -228,17 +228,30 @@ export default function ProductDetailPage() {
   };
 
   const handleBuyNow = () => {
+    const buyNowItem = {
+      product,
+      quantity,
+      color: selectedColor || {
+        name: product.color || 'Standard',
+        hex: product.colorHex || '#F4EFE6',
+      },
+    };
+    try {
+      sessionStorage.setItem('maison_etoffe_buy_now_v1', JSON.stringify(buyNowItem));
+    } catch {
+      // ignore storage errors
+    }
     addToBag(product, quantity, selectedColor, null, { openDrawer: false });
     if (!user) {
-      navigate('/login?redirect=%2Fcheckout&reason=checkout', {
+      navigate('/login?redirect=%2Fcheckout%3FbuyNow%3D1&reason=checkout', {
         state: {
-          from: '/checkout',
+          from: '/checkout?buyNow=1',
           message: 'Please log in to continue with your purchase.',
         },
       });
       return;
     }
-    navigate('/checkout');
+    navigate('/checkout?buyNow=1', { state: { buyNowItem } });
   };
 
   const handleGalleryTouchStart = (e) => {
