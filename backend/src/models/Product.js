@@ -65,7 +65,7 @@ const productSchema = new mongoose.Schema(
     isNewArrival: { type: Boolean, default: false, index: true },
     isTrending: { type: Boolean, default: false, index: true },
     isDyeable: { type: Boolean, default: false, index: true },
-    hasWatermark: { type: Boolean, default: false },
+    hasWatermark: { type: Boolean, default: true },
     isVisible: { type: Boolean, default: true, index: true },
     status: {
       type: String,

@@ -125,7 +125,7 @@ export default function ProductCard({ product }) {
               className="absolute inset-0 w-full h-full object-cover object-center opacity-0 transition-all duration-[450ms] ease-out group-hover:opacity-100 group-hover:scale-[1.03]"
             />
           )}
-          {product.hasWatermark && <ProductWatermark subtle />}
+          {product.hasWatermark !== false && <ProductWatermark subtle />}
         </Link>
 
         {/* Minimal Status / Dyeable Badge */}

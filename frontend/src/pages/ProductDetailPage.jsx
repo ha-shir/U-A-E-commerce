@@ -305,7 +305,7 @@ export default function ProductDetailPage() {
               alt={product.name}
               className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-[1.02]"
             />
-            {product.hasWatermark && <ProductWatermark />}
+            {product.hasWatermark !== false && <ProductWatermark />}
             {galleryImages.length > 1 && (
               <>
                 <button
@@ -872,7 +872,7 @@ export default function ProductDetailPage() {
                 }}
                 className="max-h-[75vh] sm:max-h-[80vh] max-w-full w-auto object-contain select-none transition-transform duration-200 ease-out"
               />
-              {product.hasWatermark && <ProductWatermark />}
+              {product.hasWatermark !== false && <ProductWatermark />}
             </div>
 
             {galleryImages.length > 1 && (
