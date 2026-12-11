@@ -14,8 +14,8 @@ export const siteConfig = {
   },
   whatsapp: {
     enabled: true,
-    number: '918590315711',
-    display: '+91 8590315711',
+    number: '919544233917',
+    display: '+91 9544233917',
   },
   contact: {
     businessName: 'U & A Creations By Angel Rose',

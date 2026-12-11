@@ -14,7 +14,7 @@ const settingsSchema = new mongoose.Schema(
       publicId: { type: String, default: '' },
     },
     contactPhone: { type: String, default: '+91 9544233917' },
-    whatsappNumber: { type: String, default: '918590315711' },
+    whatsappNumber: { type: String, default: '919544233917' },
     whatsappEnabled: { type: Boolean, default: true },
     whatsappOnlyMode: { type: Boolean, default: false },
     email: { type: String, default: 'ua.creations01@gmail.com' },
