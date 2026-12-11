@@ -70,14 +70,94 @@ function SmoothScrollManager() {
   return null;
 }
 
+const shippingIntro = [
+  'At U & A Creations By Angel Rose, we are committed to delivering your orders safely and as promptly as possible. We take care to pack your fabric orders securely to ensure they reach you in good condition.',
+  'Please read our Shipping Policy to understand our shipping locations, processing times, delivery estimates, and other related information.',
+];
+
 const shippingSections = [
   {
-    heading: 'Dispatch & Handling',
-    body: 'Cut-to-length fabrics, laces, and linings are inspected, measured, and dispatched within 2–3 business days of order confirmation.',
+    heading: '1. Shipping Locations',
+    body: 'We currently provide shipping services to the following locations:',
+    bullets: [
+      'Domestic Shipping: Across India.',
+      'International Shipping: For international shipping enquiries, please contact us at our official business contact email for further assistance.',
+    ],
   },
   {
-    heading: 'Packaging Care',
-    body: 'Delicate silks, organzas, and embroidered trims are wrapped in acid-free tissue and moisture-protected outer sleeves to preserve drape during transit.',
+    heading: '2. Shipping Charges',
+    bullets: [
+      'Shipping charges are applicable to all orders.',
+      'We do not provide free shipping on all orders.',
+      'Shipping charges may vary depending on the delivery location, order weight, package size, and courier service.',
+      'The applicable shipping charges will be communicated or displayed at checkout before the order is confirmed.',
+    ],
+  },
+  {
+    heading: '3. Order Processing Time',
+    body: 'Orders are generally processed within 2–3 business days after successful order confirmation and payment.',
+    note: 'Processing time may be longer during sales, festive seasons, holidays, or periods of high order volume. Please note that order processing time is separate from the actual shipping and delivery time.',
+  },
+  {
+    heading: '4. Estimated Delivery Time',
+    body: 'Our estimated delivery timelines are:',
+    bullets: [
+      'Domestic Shipping (India): 10–12 working days after dispatch.',
+    ],
+    note: 'Please note that delivery timelines are estimates and may vary depending on the delivery location, courier partner, weather conditions, public holidays, and other unforeseen circumstances.',
+  },
+  {
+    heading: '5. Order Tracking',
+    body: 'Once your order has been dispatched, tracking details will be shared through the available communication channel, such as WhatsApp, SMS, or email.',
+    note: 'Please allow 24–48 hours for tracking information to become active or update.',
+  },
+  {
+    heading: '6. Shipping Delays',
+    body: 'Although we make every effort to deliver orders within the estimated timeframe, delays may occur due to circumstances beyond our control, including:',
+    bullets: [
+      'Courier partner delays.',
+      'Weather conditions or natural disasters.',
+      'Public holidays or transportation disruptions.',
+      'Incorrect or incomplete delivery addresses.',
+      'Other unforeseen circumstances.',
+    ],
+    note: 'If your order is significantly delayed, please contact us at our official business contact email. We will do our best to assist you.',
+  },
+  {
+    heading: '7. Customs, Duties and Taxes',
+    body: 'For international orders, the customer is responsible for any applicable customs duties, import taxes, or additional charges imposed by the destination country.',
+    note: 'These charges are not included in the product price or shipping charges unless explicitly stated.',
+  },
+  {
+    heading: '8. Shipping Address',
+    body: 'Customers are responsible for providing accurate and complete shipping details while placing an order. U & A Creations By Angel Rose will not be responsible for delivery delays, failed deliveries, or misdeliveries resulting from incorrect or incomplete addresses provided by customers.',
+    note: 'If you need to change your shipping address after placing an order, please contact us as soon as possible. Address changes may not be possible once the order has been dispatched.',
+  },
+  {
+    heading: '9. Lost or Stolen Packages',
+    body: 'If your package is marked as delivered but you have not received it, please contact us so that we can help you coordinate with the courier partner.',
+    note: 'We will make reasonable efforts to assist in resolving such issues.',
+  },
+  {
+    heading: '10. Damaged or Incorrect Items',
+    body: 'If you receive damaged, defective, or incorrect products, please contact us within 48 hours of receiving your order. Customers must provide:',
+    bullets: [
+      'A complete unboxing video from the beginning of opening the package.',
+      'Clear photographs of the received product.',
+      'Photographs of the packaging and shipping label.',
+    ],
+    note: 'All complaints will be reviewed in accordance with our Return and Refund Policy.',
+  },
+  {
+    heading: '11. Contact Information',
+    body: 'For any questions or concerns regarding shipping and delivery, please contact us:',
+    bullets: [
+      'Business Name: U & A Creations By Angel Rose',
+      'Business Location: Thrissur, Kerala, India',
+      'Email: ua.creations01@gmail.com',
+      'Instagram: @u_a_creations_by_angel_rose',
+      'Whatsapp: +91 9544233917 (Mon - Sat 10 AM to 6 PM)',
+    ],
   },
 ];
 
@@ -334,7 +414,13 @@ function StorefrontShell() {
             <Route path="/charity" element={<CharityPage />} />
             <Route
               path="/shipping-policy"
-              element={<PolicyPage title="Shipping Policy" sections={shippingSections} />}
+              element={
+                <PolicyPage
+                  title="Shipping Policy"
+                  intro={shippingIntro}
+                  sections={shippingSections}
+                />
+              }
             />
             <Route
               path="/return-policy"
