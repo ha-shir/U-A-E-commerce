@@ -247,6 +247,7 @@ export function PaymentsPage() {
   const handleSavePaymentQr = async () => {
     setSavingQr(true);
     try {
+      const effectiveUpiId = upiIdInput.trim() || (phoneInput.trim() ? `${phoneInput.trim()}@upi` : '');
       let qrUrl = customQrUrl;
       let qrPublicId = customQrPublicId;
 
@@ -269,10 +270,15 @@ export function PaymentsPage() {
         }
       }
 
-      await saveQrMutation.mutateAsync({
-        upiId: upiIdInput.trim(),
+      const payload = {
+        upiId: effectiveUpiId,
         upiQrImage: { url: qrUrl, publicId: qrPublicId },
-      });
+      };
+      if (phoneInput.trim().length === 10) {
+        payload.contactPhone = `+91 ${phoneInput.trim()}`;
+      }
+
+      await saveQrMutation.mutateAsync(payload);
     } finally {
       setSavingQr(false);
     }
@@ -352,6 +358,8 @@ export function PaymentsPage() {
                   setPhoneInput(digits);
                   if (!upiIdInput || upiIdInput.endsWith('@upi')) {
                     setUpiIdInput(digits ? `${digits}@upi` : '');
+                    setCustomQrUrl('');
+                    setCustomQrPublicId('');
                   }
                 }}
                 className="w-full px-3 py-2 border border-[#282521]/20"

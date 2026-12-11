@@ -100,6 +100,7 @@ export const getCharityStats = asyncHandler(async (_req, res) => {
 
 // --- Settings ---
 export const getPublicSettings = asyncHandler(async (_req, res) => {
+  res.setHeader('Cache-Control', 'no-store');
   let settings = await Settings.findOne({ key: 'default' });
   if (!settings) settings = await Settings.create({ key: 'default' });
   const charityStats = await fetchCharityStats();

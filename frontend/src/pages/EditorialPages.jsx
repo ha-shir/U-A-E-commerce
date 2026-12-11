@@ -6,18 +6,31 @@ import { useStore } from '../context/StoreContext';
 import { getWhatsAppNumber } from '../utils/whatsappPayment';
 
 export function AboutPage() {
-  usePageMeta('About Us', `Where creativity begins — ${siteConfig.brandName} ${siteConfig.brandSubtitle} curated textile studio.`);
+  usePageMeta(
+    'About Us',
+    `Where creativity begins — ${siteConfig.contact.businessName} curated textile studio & Your Order, Their Smile charity initiative.`
+  );
+  const { liveSettings, charityStats } = useStore();
+  const charityOrders = Number(charityStats?.totalOrders ?? liveSettings?.charityOrdersCount) || 0;
+  const charityTotal =
+    Number(charityStats?.totalCharityAmount ?? liveSettings?.charityTotal) || 0;
+
   return (
-    <main className="max-w-[1100px] mx-auto px-4 sm:px-6 lg:px-10 py-14 sm:py-20 space-y-12">
-      <div className="max-w-2xl space-y-4">
-        <p className="text-[11px] uppercase tracking-[0.24em] text-[#651728]">Our Studio</p>
+    <main className="max-w-[1100px] mx-auto px-4 sm:px-6 lg:px-10 py-14 sm:py-20 space-y-16">
+      <div className="max-w-2xl space-y-3 border-b border-[#282521]/10 pb-6">
+        <p className="text-[11px] uppercase tracking-[0.24em] text-[#651728] font-semibold">
+          Our Studio · {siteConfig.contact.address}
+        </p>
         <h1 className="font-serif text-4xl sm:text-5xl text-[#282521] font-normal">
           {siteConfig.brandStory.heading}
         </h1>
+        <p className="text-sm sm:text-base text-[#8A6D43] font-medium">
+          {siteConfig.contact.businessName} · {siteConfig.brandTagline}
+        </p>
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-12 gap-10 items-center">
-        <div className="md:col-span-6 overflow-hidden bg-[#E4D7C5]/40">
+        <div className="md:col-span-6 overflow-hidden bg-[#E4D7C5]/40 border border-[#282521]/10">
           <img
             src={siteConfig.brandStory.image}
             alt={siteConfig.brandStory.alt}
@@ -28,8 +41,112 @@ export function AboutPage() {
           {siteConfig.brandStory.paragraphs.map((p, i) => (
             <p key={i}>{p}</p>
           ))}
+          <p>
+            From pure mulberry silk charmeuse, handloom Banarasi organza, and tissue zari brocade to
+            delicate French Chantilly laces, breathable linings, and couture beads &amp; freshwater
+            pearls, every material is handpicked and inspected before dispatch from our studio in{' '}
+            {siteConfig.contact.address}.
+          </p>
+          <p>
+            Whether you are crafting a bridal trousseau, bespoke boutique ensemble, or custom
+            studio creation, we offer accurate cut-to-order meterage, personalized WhatsApp swatch
+            consultations, and Pan-India dispatch.
+          </p>
         </div>
       </div>
+
+      {/* Studio Pillars */}
+      <section className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+        {[
+          {
+            title: 'Curated Fabrics',
+            body: 'Handpicked silks, organzas, linens, brocades, and dyeable weaves with rich drape.',
+          },
+          {
+            title: 'Artisanal Laces & Linings',
+            body: 'Delicate embroidered borders, Chantilly trims, and breathable linings tailored to match.',
+          },
+          {
+            title: 'Tailoring Accessories',
+            body: 'Freshwater pearls, glass seed beads, buttons, and studio notions to complete every piece.',
+          },
+          {
+            title: 'Careful Inspection',
+            body: 'Every cut-to-length order is measured and quality-checked prior to dispatch.',
+          },
+        ].map((item) => (
+          <div
+            key={item.title}
+            className="p-6 bg-[#F5EFE6]/70 border border-[#B89A68]/35 space-y-2"
+          >
+            <h2 className="font-serif text-xl text-[#282521]">{item.title}</h2>
+            <p className="text-xs sm:text-sm leading-relaxed text-[#282521]/75">{item.body}</p>
+          </div>
+        ))}
+      </section>
+
+      {/* Your Order, Their Smile Charity Section */}
+      <section className="rounded-2xl bg-[#F5EFE6] border border-[#B89A68]/45 px-6 py-10 sm:px-12 sm:py-12 text-center space-y-5 shadow-[0_12px_32px_rgba(41,38,34,0.05)]">
+        <p className="text-[11px] uppercase tracking-[0.24em] text-[#8A6D43] font-semibold">
+          A Little Love Behind Every Order
+        </p>
+        <h2 className="font-serif text-3xl sm:text-4xl text-[#651728] font-medium">
+          Your Order, Their Smile <span aria-hidden="true">❤️</span>
+        </h2>
+        <p className="text-base sm:text-lg font-semibold text-[#8A6D43]">
+          ₹10 from Every Order — Included at No Extra Cost
+        </p>
+        <p className="text-sm sm:text-base text-[#292622]/85 max-w-2xl mx-auto leading-relaxed">
+          At {siteConfig.contact.businessName}, we believe the beauty of giving is greater than the
+          joy of receiving. For every confirmed order placed through our website, we set aside{' '}
+          <strong>₹10 from our side</strong> toward a dedicated Helping Fund for deserving
+          individuals in need—with zero additional cost to you.
+        </p>
+
+        <div className="inline-flex flex-wrap items-center justify-center gap-6 px-6 py-4 bg-[#FCFAF7] border border-[#B89A68]/40">
+          <div>
+            <p className="font-serif text-2xl sm:text-3xl text-[#651728] font-medium">
+              {charityOrders.toLocaleString('en-IN')}
+            </p>
+            <p className="text-[10px] uppercase tracking-[0.16em] text-[#292622]/65 mt-0.5">
+              Contributing Orders
+            </p>
+          </div>
+          <span className="w-px h-9 bg-[#B89A68]/40" aria-hidden="true" />
+          <div>
+            <p className="font-serif text-2xl sm:text-3xl text-[#651728] font-medium">
+              ₹{charityTotal.toLocaleString('en-IN')}
+            </p>
+            <p className="text-[10px] uppercase tracking-[0.16em] text-[#292622]/65 mt-0.5">
+              Charity Fund Collected
+            </p>
+          </div>
+        </div>
+
+        <div className="space-y-1 pt-1">
+          <p className="text-xs uppercase tracking-[0.2em] font-semibold text-[#8A6D43]">
+            {siteConfig.contact.businessName}
+          </p>
+          <p className="font-serif italic text-sm text-[#292622]/75">
+            Shopping with a purpose. Sharing with love.
+          </p>
+        </div>
+
+        <div className="pt-2 flex flex-wrap items-center justify-center gap-3">
+          <Link
+            to="/charity"
+            className="px-6 py-3 bg-[#651728] text-[#FCFAF7] text-xs uppercase tracking-[0.18em] font-medium hover:bg-[#48101D] transition-colors"
+          >
+            Read Full Charity Story
+          </Link>
+          <Link
+            to="/collections/fabrics"
+            className="px-6 py-3 border border-[#282521]/25 text-[#282521] text-xs uppercase tracking-[0.18em] font-medium hover:border-[#651728] hover:text-[#651728] transition-colors"
+          >
+            Explore Fabrics
+          </Link>
+        </div>
+      </section>
     </main>
   );
 }

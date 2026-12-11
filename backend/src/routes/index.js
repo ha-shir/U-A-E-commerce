@@ -254,7 +254,7 @@ router.get('/admin/reviews', requireAuth, requireAdmin, listAdminReviews);
 router.patch('/admin/reviews/:id', requireAuth, requireAdmin, moderateReview);
 
 // --- Settings & Charity ---
-router.get('/settings', edgeCache(5, 15), getPublicSettings);
+router.get('/settings', getPublicSettings);
 router.put('/settings', requireAuth, requireAdmin, updateSettings);
 router.get('/charity/stats', getCharityStats);
 

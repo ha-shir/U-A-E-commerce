@@ -1,6 +1,10 @@
 export function getWhatsAppNumber(liveSettings, fallbackNumber = '') {
   const raw = liveSettings?.whatsappNumber || fallbackNumber || '';
-  return String(raw).replace(/[^0-9]/g, '');
+  let digits = String(raw).replace(/[^0-9]/g, '');
+  if (digits.length === 10) {
+    digits = `91${digits}`;
+  }
+  return digits;
 }
 
 const DEFAULT_PUBLIC_ORIGIN = 'https://u-a-e-commerce.vercel.app';
@@ -63,6 +67,7 @@ export function buildProductPreviewWhatsAppMessage({
   colorName = 'Standard',
   colorHex = '',
   extraLines = [],
+  footerLines = [],
 }) {
   const shareUrl = getProductShareUrl(product, colorName);
   const colorDisplay = colorHex
@@ -81,6 +86,7 @@ export function buildProductPreviewWhatsAppMessage({
     `• Total: ${lineTotalFormatted}`,
     ...extraLines,
     ...(shareUrl ? ['', '• Product Link:', shareUrl] : []),
+    ...footerLines,
     '',
     'Please share more details.',
   ].join('\n');

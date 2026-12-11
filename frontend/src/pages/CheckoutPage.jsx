@@ -6,7 +6,7 @@ import { useStore } from '../context/StoreContext';
 import { siteConfig } from '../data/siteConfig';
 import { apiRequest } from '../services/api';
 import { usePageMeta } from '../hooks/usePageMeta';
-import { buildPaymentWhatsAppLines, buildProductPreviewWhatsAppMessage, getProductImageUrl, resolvePublicUrl } from '../utils/whatsappPayment';
+import { buildPaymentWhatsAppLines, buildProductPreviewWhatsAppMessage, getProductImageUrl, getWhatsAppNumber, resolvePublicUrl } from '../utils/whatsappPayment';
 
 export default function CheckoutPage() {
   usePageMeta('Checkout', 'Complete your bespoke textile order.');
@@ -109,12 +109,10 @@ export default function CheckoutPage() {
     }
   };
 
-  const rawWhatsapp =
-    import.meta.env.VITE_WHATSAPP_NUMBER ||
-    liveSettings?.whatsappNumber ||
-    siteConfig.whatsapp.number ||
-    '';
-  const whatsappNumber = rawWhatsapp.replace(/[^0-9]/g, '');
+  const whatsappNumber = getWhatsAppNumber(
+    liveSettings,
+    import.meta.env.VITE_WHATSAPP_NUMBER || siteConfig.whatsapp.number
+  );
 
   const upiId = (liveSettings?.upiId || '').trim();
   const upiQrUrl = resolvePublicUrl(liveSettings?.upiQrImage?.url);
@@ -190,8 +188,13 @@ export default function CheckoutPage() {
       `• City: ${form.city.trim()}`,
       `• State: ${form.state.trim()}`,
       `• Pincode: ${form.pincode.trim()}`,
-      ...buildPaymentWhatsAppLines(liveSettings, estimatedTotal, siteConfig.brandName),
     ];
+
+    const footerLines = buildPaymentWhatsAppLines(
+      liveSettings,
+      estimatedTotal,
+      siteConfig.brandName
+    );
 
     const message = buildProductPreviewWhatsAppMessage({
       product: item.product,
@@ -202,6 +205,7 @@ export default function CheckoutPage() {
       colorName,
       colorHex,
       extraLines,
+      footerLines,
     });
     return `https://wa.me/${whatsappNumber}?text=${encodeURIComponent(message)}`;
   };

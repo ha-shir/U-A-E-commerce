@@ -8,12 +8,14 @@ import {
   Clock,
   ArrowUpRight,
   Scissors,
-  Sparkles,
+  Feather,
   Truck,
   ShieldCheck,
   MessageCircle,
 } from 'lucide-react';
 import { siteConfig } from '../data/siteConfig';
+import { useStore } from '../context/StoreContext';
+import { getWhatsAppNumber } from '../utils/whatsappPayment';
 
 function FooterColumn({ title, children }) {
   const [open, setOpen] = useState(false);
@@ -103,12 +105,21 @@ function YoutubeIcon({ className = 'w-3.5 h-3.5' }) {
 
 const ATELIER_PROMISES = [
   { icon: Scissors, label: 'Cut-to-Order Yardage' },
-  { icon: Sparkles, label: 'Curated Natural Textiles' },
+  { icon: Feather, label: 'Curated Natural Textiles' },
   { icon: Truck, label: 'Pan-India Express Dispatch' },
   { icon: ShieldCheck, label: 'Verified Quality & Finish' },
 ];
 
 export default function Footer() {
+  const { liveSettings } = useStore();
+  const dynamicWaHref = `https://wa.me/${getWhatsAppNumber(
+    liveSettings,
+    siteConfig.whatsapp.number
+  )}`;
+  const socialLinks = siteConfig.social.map((s) =>
+    s.label.toLowerCase().includes('whatsapp') ? { ...s, href: dynamicWaHref } : s
+  );
+
   return (
     <footer className="relative overflow-hidden bg-[#FAF9F6] border-t border-[#E9DFD1] text-[#292622]">
       {/* ===================================================================
@@ -141,7 +152,7 @@ export default function Footer() {
 
           {/* 3 Social Pill Buttons */}
           <div className="flex flex-wrap items-center justify-center gap-2">
-            {siteConfig.social.map((s) => {
+            {socialLinks.map((s) => {
               const lower = s.label.toLowerCase();
               return (
                 <a
@@ -305,7 +316,7 @@ export default function Footer() {
                 linings, and tailoring accessories for designers and creators.
               </p>
               <div className="flex flex-wrap items-center gap-3 pt-1">
-                {siteConfig.social.map((s) => (
+                {socialLinks.map((s) => (
                   <a
                     key={s.label}
                     href={s.href}

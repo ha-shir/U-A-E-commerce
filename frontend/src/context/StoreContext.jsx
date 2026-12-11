@@ -93,12 +93,12 @@ export function StoreProvider({ children }) {
             prev.loaded
               ? prev
               : {
-                  totalOrders: Number(d.settings.charityOrdersCount) || 0,
-                  totalCharityAmount: Number(d.settings.charityTotal) || 0,
-                  contributionPerOrder: 10,
-                  currency: 'INR',
-                  loaded: true,
-                }
+                totalOrders: Number(d.settings.charityOrdersCount) || 0,
+                totalCharityAmount: Number(d.settings.charityTotal) || 0,
+                contributionPerOrder: 10,
+                currency: 'INR',
+                loaded: true,
+              }
           );
         }
       })
@@ -127,6 +127,9 @@ export function StoreProvider({ children }) {
   useEffect(() => {
     const onFocus = () => {
       refreshCharityStats();
+      apiRequest('/settings')
+        .then((d) => d?.settings && setLiveSettings(d.settings))
+        .catch(() => {});
     };
     window.addEventListener('focus', onFocus);
     return () => window.removeEventListener('focus', onFocus);
