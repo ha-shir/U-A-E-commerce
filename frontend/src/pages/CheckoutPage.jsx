@@ -6,7 +6,7 @@ import { useStore } from '../context/StoreContext';
 import { siteConfig } from '../data/siteConfig';
 import { apiRequest } from '../services/api';
 import { usePageMeta } from '../hooks/usePageMeta';
-import { buildPaymentWhatsAppLines, buildProductPreviewWhatsAppMessage, getProductImageUrl, getWhatsAppNumber, resolvePublicUrl } from '../utils/whatsappPayment';
+import { buildPaymentWhatsAppLines, buildProductPreviewWhatsAppMessage, getProductImageUrl, getProductShareUrl, getWhatsAppNumber, resolvePublicUrl } from '../utils/whatsappPayment';
 
 export default function CheckoutPage() {
   usePageMeta('Checkout', 'Complete your bespoke textile order.');
@@ -122,7 +122,6 @@ export default function CheckoutPage() {
     )}&am=${estimatedTotal.toFixed(2)}&cu=INR`
     : '';
   const [generatedQrUrl, setGeneratedQrUrl] = useState('');
-  const [remainingWhatsappItems, setRemainingWhatsappItems] = useState([]);
 
   useEffect(() => {
     if (upiQrUrl || !upiPayLink) {
@@ -210,6 +209,94 @@ export default function CheckoutPage() {
     return `https://wa.me/${whatsappNumber}?text=${encodeURIComponent(message)}`;
   };
 
+  const buildAllItemsWhatsAppUrl = (items) => {
+    if (!items || items.length === 0) return '#';
+    if (items.length === 1) return buildItemWhatsAppUrl(items[0]);
+
+    const seenKeys = new Set();
+    const uniqueItems = items.filter((item) => {
+      const pid = String(item.product?.id || item.product?._id || item.product?.slug || item.product?.name || '');
+      const cname = String(item.color?.name || 'Standard').trim().toLowerCase();
+      const key = `${pid}::${cname}`;
+      if (seenKeys.has(key)) return false;
+      seenKeys.add(key);
+      return true;
+    });
+
+    if (uniqueItems.length === 1) return buildItemWhatsAppUrl(uniqueItems[0]);
+
+    const itemBlocks = uniqueItems.map((item, idx) => {
+      const unitLabel = getUnitLabel(item.product.sellingUnit, item.quantity);
+      const lineTotal = item.product.price * item.quantity;
+      const colorName = item.color?.name || 'Standard';
+      const colorHex = item.color?.hex || item.product?.colorHex || '';
+      const colorDisplay = colorHex ? `${colorName} (${colorHex})` : colorName;
+      const shareUrl = getProductShareUrl(item.product, colorName);
+
+      return [
+        `${idx + 1}. ${item.product.name}`,
+        ...(item.product.sku ? [`• Product Code (SKU): ${item.product.sku}`] : []),
+        `• Color: ${colorDisplay}`,
+        ...(item.product.material ? [`• Material: ${item.product.material}`] : []),
+        `• Quantity: ${item.quantity} ${unitLabel}`,
+        `• Price: ${formatPrice(item.product.price)} / ${item.product.sellingUnit || 'meter'}`,
+        `• Total: ${formatPrice(lineTotal)}`,
+        ...(shareUrl ? [`• Product Link: ${shareUrl}`] : []),
+      ].join('\n');
+    });
+
+    const summaryLines = [
+      'ORDER SUMMARY',
+      `• Subtotal: ${formatPrice(checkoutSubtotal)}`,
+      ...(appliedCoupon && discount > 0
+        ? [
+            `• Coupon Code Applied: ${appliedCoupon.code} (${
+              appliedCoupon.type === 'percentage'
+                ? `${appliedCoupon.value}% OFF`
+                : `₹${appliedCoupon.value} OFF`
+            })`,
+            `• Coupon Discount: -${formatPrice(discount)}`,
+          ]
+        : form.couponCode.trim()
+          ? [`• Coupon Code: ${form.couponCode.trim().toUpperCase()}`]
+          : []),
+      `• Shipping: ${shipping === 0 ? 'Complimentary' : formatPrice(shipping)}`,
+      `• Final Payable Total: ${formatPrice(estimatedTotal)}`,
+    ];
+
+    const customerLines = [
+      'CUSTOMER & DELIVERY DETAILS',
+      `• Name: ${form.customerName.trim()}`,
+      `• Phone: ${form.customerPhone.trim()}`,
+      `• Email: ${form.customerEmail.trim()}`,
+      `• Address: ${form.line1.trim()}${form.line2.trim() ? `, ${form.line2.trim()}` : ''}`,
+      `• City: ${form.city.trim()}`,
+      `• State: ${form.state.trim()}`,
+      `• Pincode: ${form.pincode.trim()}`,
+    ];
+
+    const footerLines = buildPaymentWhatsAppLines(
+      liveSettings,
+      estimatedTotal,
+      siteConfig.brandName
+    );
+
+    const message = [
+      `Hi U & A Creations, I'm interested in these ${uniqueItems.length} products:`,
+      '',
+      itemBlocks.join('\n\n'),
+      '',
+      ...summaryLines,
+      '',
+      ...customerLines,
+      ...footerLines,
+      '',
+      'Please share more details.',
+    ].join('\n');
+
+    return `https://wa.me/${whatsappNumber}?text=${encodeURIComponent(message)}`;
+  };
+
   const handleSubmit = (e) => {
     e.preventDefault();
     if (!user) {
@@ -272,21 +359,16 @@ export default function CheckoutPage() {
       }),
     }).catch(() => { });
 
-    const firstUrl = buildItemWhatsAppUrl(checkoutItems[0]);
-    if (checkoutItems.length > 1) {
-      setRemainingWhatsappItems(checkoutItems.slice(1));
-    } else {
-      setRemainingWhatsappItems([]);
-    }
+    const orderUrl = buildAllItemsWhatsAppUrl(checkoutItems);
 
-    const opened = window.open(firstUrl, '_blank', 'noopener,noreferrer');
+    const opened = window.open(orderUrl, '_blank', 'noopener,noreferrer');
     if (!opened) {
-      window.location.href = firstUrl;
+      window.location.href = orderUrl;
     }
 
     setTimeout(() => {
       setSubmitting(false);
-    }, 1500);
+    }, 3000);
   };
 
   if (authLoading || !user) {
@@ -463,35 +545,6 @@ export default function CheckoutPage() {
                   : `PLACE ORDER VIA WHATSAPP (${formatPrice(estimatedTotal)})`}
               </span>
             </button>
-
-            {remainingWhatsappItems.length > 0 && (
-              <div className="p-4 bg-[#F5EFE6] border border-[#B89A68]/45 space-y-2.5">
-                <p className="text-[11px] uppercase tracking-[0.16em] text-[#651728] font-semibold">
-                  Send Remaining Product Previews ({remainingWhatsappItems.length})
-                </p>
-                <p className="text-xs text-[#282521]/75">
-                  Tap each product below to send its individual WhatsApp image preview:
-                </p>
-                <div className="space-y-2">
-                  {remainingWhatsappItems.map((item, idx) => (
-                    <a
-                      key={`${item.product.id || item.product._id}-${item.color?.name || idx}`}
-                      href={buildItemWhatsAppUrl(item)}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="w-full px-4 py-2.5 bg-[#FCFAF7] border border-[#282521]/20 hover:border-[#651728] text-xs text-[#111111] flex items-center justify-between gap-2 transition-colors"
-                    >
-                      <span className="truncate font-medium">
-                        {idx + 2}. {item.product.name} ({item.quantity} {getUnitLabel(item.product.sellingUnit, item.quantity)})
-                      </span>
-                      <span className="inline-flex items-center gap-1 text-[11px] uppercase tracking-[0.14em] text-[#651728] shrink-0 font-semibold">
-                        <MessageCircle className="w-3.5 h-3.5" /> Send
-                      </span>
-                    </a>
-                  ))}
-                </div>
-              </div>
-            )}
             <p className="text-[11px] text-[#282521]/65 text-center">
               Your order details will be shared directly with our team via WhatsApp for confirmation.
             </p>

@@ -3,7 +3,7 @@ import { X, Minus, Plus, Trash2, MessageCircle } from 'lucide-react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { useStore } from '../../context/StoreContext';
 import { siteConfig } from '../../data/siteConfig';
-import { buildProductPreviewWhatsAppMessage, getWhatsAppNumber } from '../../utils/whatsappPayment';
+import { buildProductPreviewWhatsAppMessage, getProductShareUrl, getWhatsAppNumber } from '../../utils/whatsappPayment';
 
 export default function BagDrawer() {
   const navigate = useNavigate();
@@ -36,7 +36,40 @@ export default function BagDrawer() {
 
   const buildWhatsAppOrderUrl = () => {
     if (bag.length === 0) return '#';
-    return buildItemWhatsAppUrl(bag[0]);
+    if (bag.length === 1) return buildItemWhatsAppUrl(bag[0]);
+
+    const waNumber = getWhatsAppNumber(liveSettings, siteConfig.whatsapp.number);
+    const itemBlocks = bag.map((item, idx) => {
+      const unitLabel = getUnitLabel(item.product.sellingUnit, item.quantity);
+      const lineTotal = item.product.price * item.quantity;
+      const colorName = item.color?.name || 'Standard';
+      const colorHex = item.color?.hex || item.product?.colorHex || '';
+      const colorDisplay = colorHex ? `${colorName} (${colorHex})` : colorName;
+      const shareUrl = getProductShareUrl(item.product, colorName);
+
+      return [
+        `${idx + 1}. ${item.product.name}`,
+        ...(item.product.sku ? [`• Product Code (SKU): ${item.product.sku}`] : []),
+        `• Color: ${colorDisplay}`,
+        ...(item.product.material ? [`• Material: ${item.product.material}`] : []),
+        `• Quantity: ${item.quantity} ${unitLabel}`,
+        `• Price: ${formatPrice(item.product.price)} / ${item.product.sellingUnit || 'meter'}`,
+        `• Total: ${formatPrice(lineTotal)}`,
+        ...(shareUrl ? [`• Product Link: ${shareUrl}`] : []),
+      ].join('\n');
+    });
+
+    const message = [
+      `Hi U & A Creations, I'm interested in these ${bag.length} products:`,
+      '',
+      itemBlocks.join('\n\n'),
+      '',
+      `Estimated Subtotal: ${formatPrice(bagSubtotal)}`,
+      '',
+      'Please share more details.',
+    ].join('\n');
+
+    return `https://wa.me/${waNumber}?text=${encodeURIComponent(message)}`;
   };
 
   return (
@@ -89,23 +122,34 @@ export default function BagDrawer() {
                   {bag.map((item) => {
                     const step = item.product.qtyStep || 1;
                     const min = item.product.minOrderQty || 1;
+                    const matchedVariant = (item.product.colorVariants || []).find(
+                      (cv) =>
+                        (cv.name || '').trim().toLowerCase() ===
+                        (item.color?.name || '').trim().toLowerCase()
+                    );
+                    const colorImgRaw =
+                      item.color?.images?.[0] ||
+                      matchedVariant?.images?.[0] ||
+                      item.product.images?.[0];
+                    const thumbUrl =
+                      (typeof colorImgRaw === 'string' ? colorImgRaw : colorImgRaw?.url) ||
+                      '/images/cat-fabrics.jpg';
+                    const itemUrl = item.color?.name
+                      ? `/product/${item.product.slug}?color=${encodeURIComponent(item.color.name)}`
+                      : `/product/${item.product.slug}`;
                     return (
                       <div
                         key={`${item.product.id}-${item.color.name}`}
                         className="py-5 first:pt-0 flex gap-4"
                       >
                         <Link
-                          to={`/products/${item.product.slug}`}
+                          to={itemUrl}
                           onClick={() => setIsBagOpen(false)}
                           className="w-20 aspect-[3/4] bg-[#E4D7C5]/40 overflow-hidden shrink-0"
                         >
                           <img
-                            src={
-                              typeof item.product.images?.[0] === 'string'
-                                ? item.product.images[0]
-                                : item.product.images?.[0]?.url || '/images/cat-fabrics.jpg'
-                            }
-                            alt={item.product.name}
+                            src={thumbUrl}
+                            alt={`${item.product.name}${item.color?.name ? ` - ${item.color.name}` : ''}`}
                             className="w-full h-full object-cover"
                           />
                         </Link>
@@ -113,20 +157,32 @@ export default function BagDrawer() {
                           <div>
                             <div className="flex items-start justify-between gap-2">
                               <Link
-                                to={`/products/${item.product.slug}`}
+                                to={itemUrl}
                                 onClick={() => setIsBagOpen(false)}
                                 className="font-serif text-lg leading-snug text-[#282521] hover:text-[#AD9065]"
                               >
                                 {item.product.name}
                               </Link>
-                              <button
-                                type="button"
-                                onClick={() => removeFromBag(item.product.id, item.color.name)}
-                                aria-label="Remove item"
-                                className="text-[#282521]/45 hover:text-[#282521] p-1"
-                              >
-                                <Trash2 className="w-4 h-4 stroke-[1.5]" />
-                              </button>
+                              <div className="flex items-center gap-0.5 shrink-0">
+                                <a
+                                  href={buildItemWhatsAppUrl(item)}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  title="Share / Enquire this product on WhatsApp"
+                                  aria-label={`Enquire about ${item.product.name} on WhatsApp`}
+                                  className="text-[#282521]/55 hover:text-[#651728] p-1 transition-colors"
+                                >
+                                  <MessageCircle className="w-4 h-4 stroke-[1.5]" />
+                                </a>
+                                <button
+                                  type="button"
+                                  onClick={() => removeFromBag(item.product.id, item.color.name)}
+                                  aria-label="Remove item"
+                                  className="text-[#282521]/45 hover:text-[#282521] p-1"
+                                >
+                                  <Trash2 className="w-4 h-4 stroke-[1.5]" />
+                                </button>
+                              </div>
                             </div>
                             <p className="text-xs text-[#282521]/65 mt-0.5">
                               {item.color.name} · {formatPrice(item.product.price)} /{' '}
