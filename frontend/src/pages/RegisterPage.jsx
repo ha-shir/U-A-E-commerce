@@ -11,7 +11,7 @@ export default function RegisterPage() {
   const [searchParams] = useSearchParams();
 
   const rawRedirect = searchParams.get('redirect') || '';
-  const safeRedirect = getSafeRedirectPath(rawRedirect, '/account');
+  const safeRedirect = getSafeRedirectPath(rawRedirect, '/');
 
   const [form, setForm] = useState({
     name: '',

@@ -14,7 +14,7 @@ export default function LoginPage() {
   const [searchParams] = useSearchParams();
 
   const rawRedirect = searchParams.get('redirect') || location.state?.from || '';
-  const safeRedirect = getSafeRedirectPath(rawRedirect, '/account');
+  const safeRedirect = getSafeRedirectPath(rawRedirect, '/');
   const checkoutNotice =
     location.state?.message ||
     (searchParams.get('reason') === 'checkout'

@@ -1,5 +1,6 @@
+import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { X, Minus, Plus, Trash2, MessageCircle } from 'lucide-react';
+import { X, Minus, Plus, Trash2, MessageCircle, Share2, Check, Copy } from 'lucide-react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { useStore } from '../../context/StoreContext';
 import { siteConfig } from '../../data/siteConfig';
@@ -19,6 +20,37 @@ export default function BagDrawer() {
     getUnitLabel,
     liveSettings,
   } = useStore();
+  const [openShareKey, setOpenShareKey] = useState(null);
+  const [copiedKey, setCopiedKey] = useState(null);
+
+  const getItemShareData = (item) => {
+    const colorName = item.color?.name || 'Standard';
+    const shareUrl = getProductShareUrl(item.product, colorName);
+    const shareTitle = `${item.product.name} (${colorName}) — ${formatPrice(item.product.price)} / ${
+      item.product.sellingUnit || 'meter'
+    }`;
+    const shareText = `Check out ${item.product.name} (${colorName}) — ${formatPrice(
+      item.product.price
+    )} / ${item.product.sellingUnit || 'meter'} at U & A Creations:\n${shareUrl}`;
+    return { shareUrl, shareTitle, shareText };
+  };
+
+  const handleShareClick = async (item, itemKey) => {
+    const { shareUrl, shareTitle, shareText } = getItemShareData(item);
+    if (typeof navigator !== 'undefined' && navigator.share) {
+      try {
+        await navigator.share({
+          title: shareTitle,
+          text: shareTitle,
+          url: shareUrl,
+        });
+        return;
+      } catch (err) {
+        if (err?.name === 'AbortError') return;
+      }
+    }
+    setOpenShareKey((prev) => (prev === itemKey ? null : itemKey));
+  };
 
   const buildItemWhatsAppUrl = (item) => {
     const waNumber = getWhatsAppNumber(liveSettings, siteConfig.whatsapp.number);
@@ -137,10 +169,13 @@ export default function BagDrawer() {
                     const itemUrl = item.color?.name
                       ? `/product/${item.product.slug}?color=${encodeURIComponent(item.color.name)}`
                       : `/product/${item.product.slug}`;
+                    const itemKey = `${item.product.id}-${item.color.name}`;
+                    const { shareUrl, shareTitle, shareText } = getItemShareData(item);
+                    const isShareOpen = openShareKey === itemKey;
                     return (
                       <div
-                        key={`${item.product.id}-${item.color.name}`}
-                        className="py-5 first:pt-0 flex gap-4"
+                        key={itemKey}
+                        className="py-5 first:pt-0 flex gap-4 relative"
                       >
                         <Link
                           to={itemUrl}
@@ -163,17 +198,16 @@ export default function BagDrawer() {
                               >
                                 {item.product.name}
                               </Link>
-                              <div className="flex items-center gap-0.5 shrink-0">
-                                <a
-                                  href={buildItemWhatsAppUrl(item)}
-                                  target="_blank"
-                                  rel="noopener noreferrer"
-                                  title="Share / Enquire this product on WhatsApp"
-                                  aria-label={`Enquire about ${item.product.name} on WhatsApp`}
-                                  className="text-[#282521]/55 hover:text-[#651728] p-1 transition-colors"
+                              <div className="flex items-center gap-0.5 shrink-0 relative">
+                                <button
+                                  type="button"
+                                  onClick={() => handleShareClick(item, itemKey)}
+                                  title="Share product with friends"
+                                  aria-label={`Share ${item.product.name}`}
+                                  className="text-[#282521]/55 hover:text-[#651728] p-1 transition-colors cursor-pointer"
                                 >
-                                  <MessageCircle className="w-4 h-4 stroke-[1.5]" />
-                                </a>
+                                  <Share2 className="w-4 h-4 stroke-[1.5]" />
+                                </button>
                                 <button
                                   type="button"
                                   onClick={() => removeFromBag(item.product.id, item.color.name)}
@@ -182,6 +216,57 @@ export default function BagDrawer() {
                                 >
                                   <Trash2 className="w-4 h-4 stroke-[1.5]" />
                                 </button>
+
+                                {isShareOpen && (
+                                  <div className="absolute right-0 top-7 z-20 w-44 bg-[#FCFAF7] border border-[#282521]/18 shadow-[0_10px_28px_rgba(40,37,33,0.14)] p-1.5 text-[11px]">
+                                    <a
+                                      href={`https://wa.me/?text=${encodeURIComponent(shareText)}`}
+                                      target="_blank"
+                                      rel="noopener noreferrer"
+                                      onClick={() => setOpenShareKey(null)}
+                                      className="flex items-center gap-2 px-2.5 py-2 text-[#282521] hover:bg-[#F5EFE6] transition-colors"
+                                    >
+                                      <MessageCircle className="w-3.5 h-3.5 text-emerald-700" />
+                                      <span>Share on WhatsApp</span>
+                                    </a>
+                                    <a
+                                      href={`https://t.me/share/url?url=${encodeURIComponent(
+                                        shareUrl
+                                      )}&text=${encodeURIComponent(shareTitle)}`}
+                                      target="_blank"
+                                      rel="noopener noreferrer"
+                                      onClick={() => setOpenShareKey(null)}
+                                      className="flex items-center gap-2 px-2.5 py-2 text-[#282521] hover:bg-[#F5EFE6] transition-colors"
+                                    >
+                                      <Share2 className="w-3.5 h-3.5 text-sky-700" />
+                                      <span>Share on Telegram</span>
+                                    </a>
+                                    <button
+                                      type="button"
+                                      onClick={() => {
+                                        navigator.clipboard?.writeText(shareUrl).catch(() => {});
+                                        setCopiedKey(itemKey);
+                                        setTimeout(() => {
+                                          setCopiedKey(null);
+                                          setOpenShareKey(null);
+                                        }, 1100);
+                                      }}
+                                      className="w-full flex items-center gap-2 px-2.5 py-2 text-left text-[#282521] hover:bg-[#F5EFE6] transition-colors cursor-pointer"
+                                    >
+                                      {copiedKey === itemKey ? (
+                                        <>
+                                          <Check className="w-3.5 h-3.5 text-emerald-700" />
+                                          <span>Link Copied!</span>
+                                        </>
+                                      ) : (
+                                        <>
+                                          <Copy className="w-3.5 h-3.5 text-[#282521]/70" />
+                                          <span>Copy Product Link</span>
+                                        </>
+                                      )}
+                                    </button>
+                                  </div>
+                                )}
                               </div>
                             </div>
                             <p className="text-xs text-[#282521]/65 mt-0.5">
