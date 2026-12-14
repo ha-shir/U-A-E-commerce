@@ -52,7 +52,9 @@ export default function CheckoutPage() {
     customerPhone: user?.phone || '',
     line1: defaultAddr?.line1 || '',
     line2: defaultAddr?.line2 || '',
+    landmark: defaultAddr?.landmark || '',
     city: defaultAddr?.city || '',
+    district: defaultAddr?.district || '',
     state: defaultAddr?.state || '',
     pincode: defaultAddr?.pincode || '',
     couponCode: '',
@@ -69,7 +71,9 @@ export default function CheckoutPage() {
       customerPhone: prev.customerPhone || user.phone || addr?.phone || '',
       line1: prev.line1 || addr?.line1 || '',
       line2: prev.line2 || addr?.line2 || '',
+      landmark: prev.landmark || addr?.landmark || '',
       city: prev.city || addr?.city || '',
+      district: prev.district || addr?.district || '',
       state: prev.state || addr?.state || '',
       pincode: prev.pincode || addr?.pincode || '',
     }));
@@ -148,14 +152,27 @@ export default function CheckoutPage() {
     if (!/^[0-9]{4,10}$/.test(form.pincode.trim())) {
       return 'Please enter a valid pincode.';
     }
-    if (!form.line1.trim() || !form.city.trim() || !form.state.trim()) {
-      return 'Please complete your street address, city, and state.';
+    if (!form.line1.trim() || !form.city.trim() || !form.district.trim() || !form.state.trim()) {
+      return 'Please complete your house address, city, district, and state.';
     }
     if (!whatsappNumber) {
       return 'Business WhatsApp number is not configured.';
     }
     return '';
   };
+
+  const buildCustomerDetailsLines = () => [
+    'CUSTOMER & DELIVERY DETAILS',
+    `• Name: ${form.customerName.trim()}`,
+    `• Phone: ${form.customerPhone.trim()}`,
+    `• Email: ${form.customerEmail.trim()}`,
+    `• House Address: ${form.line1.trim()}${form.line2.trim() ? `, ${form.line2.trim()}` : ''}`,
+    ...(form.landmark.trim() ? [`• Landmark: ${form.landmark.trim()}`] : []),
+    `• City: ${form.city.trim()}`,
+    `• District: ${form.district.trim()}`,
+    `• State: ${form.state.trim()}`,
+    `• Pincode: ${form.pincode.trim()}`,
+  ];
 
   const buildItemWhatsAppUrl = (item) => {
     const unitLabel = getUnitLabel(item.product.sellingUnit, item.quantity);
@@ -179,14 +196,7 @@ export default function CheckoutPage() {
       `• Shipping: ${shipping === 0 ? 'Complimentary' : formatPrice(shipping)}`,
       `• Final Payable Total: ${formatPrice(estimatedTotal)}`,
       '',
-      'CUSTOMER & DELIVERY DETAILS',
-      `• Name: ${form.customerName.trim()}`,
-      `• Phone: ${form.customerPhone.trim()}`,
-      `• Email: ${form.customerEmail.trim()}`,
-      `• Address: ${form.line1.trim()}${form.line2.trim() ? `, ${form.line2.trim()}` : ''}`,
-      `• City: ${form.city.trim()}`,
-      `• State: ${form.state.trim()}`,
-      `• Pincode: ${form.pincode.trim()}`,
+      ...buildCustomerDetailsLines(),
     ];
 
     const footerLines = buildPaymentWhatsAppLines(
@@ -264,16 +274,7 @@ export default function CheckoutPage() {
       `• Final Payable Total: ${formatPrice(estimatedTotal)}`,
     ];
 
-    const customerLines = [
-      'CUSTOMER & DELIVERY DETAILS',
-      `• Name: ${form.customerName.trim()}`,
-      `• Phone: ${form.customerPhone.trim()}`,
-      `• Email: ${form.customerEmail.trim()}`,
-      `• Address: ${form.line1.trim()}${form.line2.trim() ? `, ${form.line2.trim()}` : ''}`,
-      `• City: ${form.city.trim()}`,
-      `• State: ${form.state.trim()}`,
-      `• Pincode: ${form.pincode.trim()}`,
-    ];
+    const customerLines = buildCustomerDetailsLines();
 
     const footerLines = buildPaymentWhatsAppLines(
       liveSettings,
@@ -292,6 +293,61 @@ export default function CheckoutPage() {
       ...footerLines,
       '',
       'Please share more details.',
+    ].join('\n');
+
+    return `https://wa.me/${whatsappNumber}?text=${encodeURIComponent(message)}`;
+  };
+
+  const buildAssistanceWhatsAppUrl = (items) => {
+    if (!items || items.length === 0) return `https://wa.me/${whatsappNumber}`;
+
+    if (items.length === 1) {
+      const item = items[0];
+      const unitLabel = getUnitLabel(item.product.sellingUnit, item.quantity);
+      const colorName = item.color?.name || 'Standard';
+      const colorHex = item.color?.hex || item.product?.colorHex || '';
+      const colorDisplay = colorHex ? `${colorName} (${colorHex})` : colorName;
+      const shareUrl = getProductShareUrl(item.product, colorName);
+
+      const message = [
+        'Hello U & A Creations, I need assistance with this product:',
+        '',
+        `• Product: ${item.product.name}`,
+        ...(item.product.sku ? [`• Product Code (SKU): ${item.product.sku}`] : []),
+        `• Color: ${colorDisplay}`,
+        `• Quantity: ${item.quantity} ${unitLabel}`,
+        `• Price: ${formatPrice(item.product.price)} / ${item.product.sellingUnit || 'meter'}`,
+        ...(shareUrl ? ['', '• Product Link:', shareUrl] : []),
+        '',
+        'Could you please help me with a few questions about this item?',
+      ].join('\n');
+
+      return `https://wa.me/${whatsappNumber}?text=${encodeURIComponent(message)}`;
+    }
+
+    const itemBlocks = items.map((item, idx) => {
+      const unitLabel = getUnitLabel(item.product.sellingUnit, item.quantity);
+      const colorName = item.color?.name || 'Standard';
+      const colorHex = item.color?.hex || item.product?.colorHex || '';
+      const colorDisplay = colorHex ? `${colorName} (${colorHex})` : colorName;
+      const shareUrl = getProductShareUrl(item.product, colorName);
+
+      return [
+        `${idx + 1}. ${item.product.name}`,
+        ...(item.product.sku ? [`• Product Code (SKU): ${item.product.sku}`] : []),
+        `• Color: ${colorDisplay}`,
+        `• Quantity: ${item.quantity} ${unitLabel}`,
+        `• Price: ${formatPrice(item.product.price)} / ${item.product.sellingUnit || 'meter'}`,
+        ...(shareUrl ? [`• Product Link: ${shareUrl}`] : []),
+      ].join('\n');
+    });
+
+    const message = [
+      'Hello U & A Creations, I need assistance with these products:',
+      '',
+      itemBlocks.join('\n\n'),
+      '',
+      'Could you please help me with a few questions before I place my order?',
     ].join('\n');
 
     return `https://wa.me/${whatsappNumber}?text=${encodeURIComponent(message)}`;
@@ -323,7 +379,9 @@ export default function CheckoutPage() {
     const fullAddressText = [
       form.line1.trim(),
       form.line2.trim(),
+      form.landmark.trim() ? `Landmark: ${form.landmark.trim()}` : '',
       form.city.trim(),
+      form.district.trim(),
       form.state.trim(),
       form.pincode.trim(),
     ]
@@ -451,23 +509,45 @@ export default function CheckoutPage() {
             </div>
           </div>
 
-          <div>
-            <label className="block uppercase tracking-[0.16em] text-[#282521]/70 mb-1.5">Street Address</label>
-            <input
-              required
-              value={form.line1}
-              onChange={(e) => setForm({ ...form, line1: e.target.value })}
-              className="w-full px-3.5 py-3 bg-transparent border border-[#282521]/20 focus:outline-none focus:border-[#AD9065]"
-            />
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label className="block uppercase tracking-[0.16em] text-[#282521]/70 mb-1.5">House Address</label>
+              <input
+                required
+                value={form.line1}
+                onChange={(e) => setForm({ ...form, line1: e.target.value })}
+                className="w-full px-3.5 py-3 bg-transparent border border-[#282521]/20 focus:outline-none focus:border-[#AD9065]"
+              />
+            </div>
+            <div>
+              <label className="block uppercase tracking-[0.16em] text-[#282521]/70 mb-1.5">
+                Landmark <span className="text-[#282521]/45">(Optional)</span>
+              </label>
+              <input
+                placeholder="Near temple, school, junction..."
+                value={form.landmark}
+                onChange={(e) => setForm({ ...form, landmark: e.target.value })}
+                className="w-full px-3.5 py-3 bg-transparent border border-[#282521]/20 focus:outline-none focus:border-[#AD9065]"
+              />
+            </div>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
             <div>
               <label className="block uppercase tracking-[0.16em] text-[#282521]/70 mb-1.5">City</label>
               <input
                 required
                 value={form.city}
                 onChange={(e) => setForm({ ...form, city: e.target.value })}
+                className="w-full px-3.5 py-3 bg-transparent border border-[#282521]/20 focus:outline-none focus:border-[#AD9065]"
+              />
+            </div>
+            <div>
+              <label className="block uppercase tracking-[0.16em] text-[#282521]/70 mb-1.5">District</label>
+              <input
+                required
+                value={form.district}
+                onChange={(e) => setForm({ ...form, district: e.target.value })}
                 className="w-full px-3.5 py-3 bg-transparent border border-[#282521]/20 focus:outline-none focus:border-[#AD9065]"
               />
             </div>
@@ -621,7 +701,7 @@ export default function CheckoutPage() {
           )}
 
           <a
-            href={`https://wa.me/${whatsappNumber}`}
+            href={buildAssistanceWhatsAppUrl(checkoutItems)}
             target="_blank"
             rel="noreferrer"
             className="w-full py-3 border border-[#282521]/25 text-xs uppercase tracking-[0.16em] flex items-center justify-center gap-2 hover:border-[#282521]"
