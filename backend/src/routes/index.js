@@ -71,6 +71,7 @@ import {
   listBanners,
   createBanner,
   updateBanner,
+  reorderBanners,
   deleteBanner,
   listTestimonials,
   createTestimonial,
@@ -222,11 +223,12 @@ router.post('/refunds', requireAuth, requireAdmin, createRefund);
 router.post('/webhooks/razorpay', handleRazorpayWebhook);
 
 // --- Banners & Homepage CMS ---
-router.get('/banners', edgeCache(60, 300), optionalAuth, listBanners);
+router.get('/banners', optionalAuth, listBanners);
 router.post('/banners', requireAuth, requireAdmin, createBanner);
+router.put('/banners/reorder', requireAuth, requireAdmin, reorderBanners);
 router.patch('/banners/:id', requireAuth, requireAdmin, updateBanner);
 router.delete('/banners/:id', requireAuth, requireAdmin, deleteBanner);
-router.get('/homepage', edgeCache(60, 300), optionalAuth, getHomepageContent);
+router.get('/homepage', optionalAuth, getHomepageContent);
 router.put('/homepage/:key', requireAuth, requireAdmin, updateHomepageSection);
 
 // --- Testimonials ---

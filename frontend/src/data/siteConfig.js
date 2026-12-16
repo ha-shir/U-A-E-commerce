@@ -95,7 +95,7 @@ export const siteConfig = {
     eyebrow: 'NOTIONS & EMBELLISHMENTS',
     heading: "It's All in the Details",
     description:
-      'Freshwater pearls, faceted crystals, glass seed beads, mother-of-pearl buttons, and precision measuring tapes curated to complete every garment.',
+      'Beyond fabrics, we bring together essential accessories required for stitching, garment construction, cutting, measuring, and designing. Our range includes measuring tapes, cutting tools, tailoring essentials, and various accessories that support the complete garment-making process.',
     ctaLabel: 'Explore Accessories',
     ctaLink: '/collections/accessories',
     image: '/images/accessories-macro.jpg',

@@ -1,14 +1,11 @@
 /**
- * Non-destructive brand logo watermark overlay shown on product images.
- * Centered on mobile viewports for clean framing; positioned with custom bottom offset on desktop.
+ * Non-destructive brand logo watermark overlay centered on product images across mobile and desktop.
  */
 export default function ProductWatermark({ subtle = false }) {
   return (
     <div
       aria-hidden="true"
-      className={`pointer-events-none select-none absolute inset-0 flex items-center justify-center sm:items-end overflow-hidden z-[5] px-2 sm:px-0 ${
-        subtle ? 'pb-0 sm:pb-[182px]' : 'pb-0 sm:pb-[206px]'
-      }`}
+      className="pointer-events-none select-none absolute inset-0 flex items-center justify-center overflow-hidden z-[5] px-2 sm:px-4"
     >
       <div
         className={`flex items-center justify-center gap-1.5 sm:gap-3 ${

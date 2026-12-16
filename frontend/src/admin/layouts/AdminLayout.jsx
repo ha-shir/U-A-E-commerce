@@ -24,7 +24,6 @@ const navItems = [
   { to: '/admin', label: 'Overview', icon: LayoutDashboard, end: true },
   { to: '/admin/products', label: 'Products', icon: Package },
   { to: '/admin/categories', label: 'Categories', icon: FolderTree },
-  { to: '/admin/collections', label: 'Collections', icon: Layers },
   { to: '/admin/banners', label: 'Hero Banners', icon: Image },
   { to: '/admin/testimonials', label: 'Testimonials', icon: Quote },
   { to: '/admin/orders', label: 'Orders', icon: ShoppingCart },

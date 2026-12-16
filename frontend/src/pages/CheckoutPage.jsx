@@ -183,13 +183,12 @@ export default function CheckoutPage() {
     const extraLines = [
       ...(appliedCoupon && discount > 0
         ? [
-            `• Coupon Code Applied: ${appliedCoupon.code} (${
-              appliedCoupon.type === 'percentage'
-                ? `${appliedCoupon.value}% OFF`
-                : `₹${appliedCoupon.value} OFF`
-            })`,
-            `• Coupon Discount: -${formatPrice(discount)}`,
-          ]
+          `• Coupon Code Applied: ${appliedCoupon.code} (${appliedCoupon.type === 'percentage'
+            ? `${appliedCoupon.value}% OFF`
+            : `₹${appliedCoupon.value} OFF`
+          })`,
+          `• Coupon Discount: -${formatPrice(discount)}`,
+        ]
         : form.couponCode.trim()
           ? [`• Coupon Code: ${form.couponCode.trim().toUpperCase()}`]
           : []),
@@ -260,13 +259,12 @@ export default function CheckoutPage() {
       `• Subtotal: ${formatPrice(checkoutSubtotal)}`,
       ...(appliedCoupon && discount > 0
         ? [
-            `• Coupon Code Applied: ${appliedCoupon.code} (${
-              appliedCoupon.type === 'percentage'
-                ? `${appliedCoupon.value}% OFF`
-                : `₹${appliedCoupon.value} OFF`
-            })`,
-            `• Coupon Discount: -${formatPrice(discount)}`,
-          ]
+          `• Coupon Code Applied: ${appliedCoupon.code} (${appliedCoupon.type === 'percentage'
+            ? `${appliedCoupon.value}% OFF`
+            : `₹${appliedCoupon.value} OFF`
+          })`,
+          `• Coupon Discount: -${formatPrice(discount)}`,
+        ]
         : form.couponCode.trim()
           ? [`• Coupon Code: ${form.couponCode.trim().toUpperCase()}`]
           : []),

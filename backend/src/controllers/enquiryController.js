@@ -129,7 +129,17 @@ export async function getMyWhatsappEnquiries(req, res, next) {
 
 export async function updateWhatsappEnquiryStatus(req, res, next) {
   try {
-    const allowed = ['pending', 'confirmed', 'shipped', 'delivered', 'cancelled'];
+    const allowed = [
+      'pending',
+      'confirmed',
+      'processing',
+      'packed',
+      'shipped',
+      'delivered',
+      'cancelled',
+      'return_requested',
+      'returned',
+    ];
     const { status } = req.body || {};
     if (!allowed.includes(status)) {
       throw new ApiError(400, 'Invalid booking status', 'VALIDATION_ERROR');
@@ -140,7 +150,7 @@ export async function updateWhatsappEnquiryStatus(req, res, next) {
     }
     existing.status = status;
     existing.isRead = true;
-    existing.charityCounted = ['confirmed', 'shipped', 'delivered'].includes(status);
+    existing.charityCounted = ['confirmed', 'processing', 'packed', 'shipped', 'delivered'].includes(status);
     await existing.save();
 
     await syncCharityTotals();

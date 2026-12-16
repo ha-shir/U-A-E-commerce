@@ -37,7 +37,17 @@ const whatsappEnquirySchema = new mongoose.Schema(
     },
     status: {
       type: String,
-      enum: ['pending', 'confirmed', 'shipped', 'delivered', 'cancelled'],
+      enum: [
+        'pending',
+        'confirmed',
+        'processing',
+        'packed',
+        'shipped',
+        'delivered',
+        'cancelled',
+        'return_requested',
+        'returned',
+      ],
       default: 'pending',
       index: true,
     },

@@ -10,7 +10,7 @@ export const ELIGIBLE_ORDER_FILTER = {
 };
 
 export const ELIGIBLE_ENQUIRY_FILTER = {
-  status: { $in: ['confirmed', 'shipped', 'delivered'] },
+  status: { $in: ['confirmed', 'processing', 'packed', 'shipped', 'delivered'] },
 };
 
 export function isOrderEligibleForCharity(order) {

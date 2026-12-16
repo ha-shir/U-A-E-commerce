@@ -235,7 +235,7 @@ export const createProduct = asyncHandler(async (req, res) => {
     isNewArrival: b.isNewArrival,
     isTrending: b.isTrending,
     isDyeable: b.isDyeable,
-    hasWatermark: Boolean(b.hasWatermark),
+    hasWatermark: true,
     isVisible: b.isVisible,
     status: b.status,
     seoTitle: b.seoTitle,

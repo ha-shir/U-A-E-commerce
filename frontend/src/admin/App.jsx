@@ -16,13 +16,12 @@ import {
   ShippingPage,
 } from './pages/OperationsPages';
 import {
-  BannersPage,
   HomepageCmsPage,
-  CollectionsPage,
   ReviewsPage,
   SettingsPage,
   TestimonialsPage,
 } from './pages/CmsAndSettingsPages';
+import HeroBannersPage from './pages/HeroBannersPage';
 import FabricShowcasePage from './pages/FabricShowcasePage';
 
 const queryClient = new QueryClient({
@@ -60,14 +59,13 @@ export default function AdminApp() {
               <Route index element={<OverviewPage />} />
               <Route path="products" element={<ProductsPage />} />
               <Route path="categories" element={<CategoriesPage />} />
-              <Route path="collections" element={<CollectionsPage />} />
               <Route path="inventory" element={<InventoryPage />} />
               <Route path="orders" element={<OrdersPage />} />
               <Route path="customers" element={<CustomersPage />} />
               <Route path="payments" element={<PaymentsPage />} />
               <Route path="shipping" element={<ShippingPage />} />
               <Route path="coupons" element={<CouponsPage />} />
-              <Route path="banners" element={<BannersPage />} />
+              <Route path="banners" element={<HeroBannersPage />} />
               <Route path="testimonials" element={<TestimonialsPage />} />
               <Route path="fabric-showcase" element={<FabricShowcasePage />} />
               <Route path="homepage-cms" element={<HomepageCmsPage />} />

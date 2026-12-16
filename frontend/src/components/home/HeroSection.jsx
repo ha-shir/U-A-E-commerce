@@ -45,38 +45,54 @@ export default function HeroSection() {
     const fallbackSlides = siteConfig.heroSlides.slice(0, 3);
     const activeBanners = (liveHomepage?.banners || []).filter((b) => b?.isActive !== false);
 
-    const mappedBanners = activeBanners.slice(0, 3).map((b, idx) => {
-      const fallback = fallbackSlides[idx] || fallbackSlides[2];
-      return {
-        id: b._id || b.title || fallback.id,
-        eyebrow: b.eyebrow || fallback.eyebrow || '',
-        heading: b.heading || b.title || fallback.heading || '',
-        subheading: b.subheading || fallback.subheading || '',
-        description: b.description || fallback.description || '',
-        ctaLabel: b.ctaLabel || fallback.ctaLabel || 'Explore Collections',
-        ctaLink: b.ctaLink || fallback.ctaLink || '/collections/all',
-        image: b.desktopImage?.url || fallback.image || '/images/hero-silk.jpg',
-        mobileImage: b.mobileImage?.url || b.desktopImage?.url || fallback.mobileImage || '/images/hero-silk.jpg',
-        desktopPosition: b.desktopPosition || 'object-center',
-        mobilePosition: b.mobilePosition || 'object-center',
-        alt: b.heading || b.title || fallback.alt || 'Featured collection banner',
-      };
-    });
+    if (activeBanners.length > 0) {
+      return activeBanners.map((b, idx) => {
+        const isCharity =
+          /their smile|charity/i.test(b.heading || '') ||
+          /charity/i.test(b.eyebrow || '') ||
+          (idx === 2 && activeBanners.length === 3 && /foundations of fine tailoring/i.test(b.heading || ''));
 
-    const normalized = [0, 1, 2].map((idx) => mappedBanners[idx] || fallbackSlides[idx]);
+        return {
+          id: b._id || b.title || `banner-${idx}`,
+          eyebrow: b.eyebrow || '',
+          heading: b.heading || b.title || '',
+          highlightedHeading: b.highlightedHeading || '',
+          subheading: b.subheading || '',
+          description: b.description || '',
+          ctaLabel: b.ctaLabel || 'Explore Collections',
+          ctaLink: b.ctaLink || '/collections/all',
+          secondaryCtaLabel: b.secondaryCtaLabel || '',
+          secondaryCtaLink: b.secondaryCtaLink || '',
+          image: b.desktopImage?.url || '/images/hero-silk.jpg',
+          mobileImage: b.mobileImage?.url || b.desktopImage?.url || '/images/hero-silk.jpg',
+          desktopPosition: b.desktopPosition || 'object-center',
+          mobilePosition: b.mobilePosition || 'object-center',
+          overlayOpacity: b.overlayOpacity ?? 85,
+          contentAlignment: b.contentAlignment || 'left',
+          isCharitySlide: isCharity,
+          alt: b.heading || b.title || 'Featured collection banner',
+        };
+      });
+    }
 
-    return normalized.map((s, idx) =>
+    return fallbackSlides.map((s, idx) =>
       idx === 2
         ? {
             ...s,
             isCharitySlide: true,
+            overlayOpacity: 85,
+            contentAlignment: 'left',
             alt: s.alt || 'U & A Creations By Angel Rose — Your Order, Their Smile Charity Initiative',
           }
-        : s
+        : { ...s, overlayOpacity: 85, contentAlignment: 'left' }
     );
   }, [liveHomepage]);
   const [current, setCurrent] = useState(0);
   const touchStartX = useRef(null);
+
+  useEffect(() => {
+    setCurrent((prev) => (slides.length > 0 ? prev % slides.length : 0));
+  }, [slides.length]);
 
   useEffect(() => {
     const timer = setInterval(() => {
@@ -102,7 +118,14 @@ export default function HeroSection() {
     touchStartX.current = null;
   };
 
-  const slide = slides[current];
+  const slide = slides[current % slides.length] || slides[0];
+  const scrimAlpha = Math.max(0, Math.min(1, (Number(slide.overlayOpacity ?? 85) || 0) / 100));
+  const alignClass =
+    slide.contentAlignment === 'center'
+      ? 'mx-auto text-center items-center'
+      : slide.contentAlignment === 'right'
+        ? 'ml-auto text-right items-end'
+        : 'mr-auto text-left items-start';
 
   return (
     <section
@@ -132,7 +155,21 @@ export default function HeroSection() {
             />
           </picture>
           {/* Soft warm-ivory editorial scrim for crisp black lettering legibility */}
-          <div className="absolute inset-0 bg-gradient-to-t from-[#FCFAF7]/95 via-[#FCFAF7]/78 to-[#FCFAF7]/15 md:bg-gradient-to-r md:from-[#FCFAF7]/94 md:via-[#FCFAF7]/68 md:to-transparent" />
+          <div
+            className="absolute inset-0"
+            style={{
+              background:
+                slide.contentAlignment === 'right'
+                  ? `linear-gradient(to left, rgba(252,250,247,${scrimAlpha}), rgba(252,250,247,${(
+                      scrimAlpha * 0.7
+                    ).toFixed(2)}), transparent)`
+                  : slide.contentAlignment === 'center'
+                    ? `rgba(252,250,247,${(scrimAlpha * 0.68).toFixed(2)})`
+                    : `linear-gradient(to right, rgba(252,250,247,${scrimAlpha}), rgba(252,250,247,${(
+                        scrimAlpha * 0.7
+                      ).toFixed(2)}), transparent)`,
+            }}
+          />
         </motion.div>
       </AnimatePresence>
 
@@ -145,7 +182,7 @@ export default function HeroSection() {
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -6 }}
             transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
-            className="max-w-xl text-[#111111]"
+            className={`max-w-xl text-[#111111] flex flex-col ${alignClass}`}
           >
             {slide.isCharitySlide ? (
               <>
@@ -206,21 +243,38 @@ export default function HeroSection() {
                   {slide.eyebrow}
                 </p>
                 <h1 className="font-serif text-[28px] sm:text-5xl lg:text-[56px] leading-[1.1] tracking-[0.02em] font-normal text-[#111111] mb-2.5 md:mb-3">
-                  {slide.heading}
+                  {slide.heading}{' '}
+                  {slide.highlightedHeading && (
+                    <span className="italic text-[#651728]">{slide.highlightedHeading}</span>
+                  )}
                 </h1>
-                <p className="font-serif italic text-base sm:text-2xl text-[#111111]/85 mb-2.5 md:mb-3">
-                  {slide.subheading}
-                </p>
-                <p className="text-xs sm:text-sm leading-relaxed text-[#111111]/80 max-w-md mb-5 md:mb-7">
-                  {slide.description}
-                </p>
-                <Link
-                  to={slide.ctaLink}
-                  className="inline-flex items-center gap-3 px-6 py-3 min-h-[44px] md:px-7 md:py-3.5 bg-[#111111] text-[#FCFAF7] text-xs uppercase tracking-[0.2em] font-semibold hover:bg-[#651728] active:scale-[0.98] transition-all shadow-[0_8px_24px_rgba(17,17,17,0.18)]"
-                >
-                  {slide.ctaLabel}
-                  <ArrowRight className="w-4 h-4 stroke-[1.5]" />
-                </Link>
+                {slide.subheading && (
+                  <p className="font-serif italic text-base sm:text-2xl text-[#111111]/85 mb-2.5 md:mb-3">
+                    {slide.subheading}
+                  </p>
+                )}
+                {slide.description && (
+                  <p className="text-xs sm:text-sm leading-relaxed text-[#111111]/80 max-w-md mb-5 md:mb-7">
+                    {slide.description}
+                  </p>
+                )}
+                <div className="flex flex-wrap items-center gap-3">
+                  <Link
+                    to={slide.ctaLink}
+                    className="inline-flex items-center gap-3 px-6 py-3 min-h-[44px] md:px-7 md:py-3.5 bg-[#111111] text-[#FCFAF7] text-xs uppercase tracking-[0.2em] font-semibold hover:bg-[#651728] active:scale-[0.98] transition-all shadow-[0_8px_24px_rgba(17,17,17,0.18)]"
+                  >
+                    {slide.ctaLabel}
+                    <ArrowRight className="w-4 h-4 stroke-[1.5]" />
+                  </Link>
+                  {slide.secondaryCtaLabel && slide.secondaryCtaLink && (
+                    <Link
+                      to={slide.secondaryCtaLink}
+                      className="inline-flex items-center gap-2 px-6 py-3 min-h-[44px] md:px-7 md:py-3.5 border border-[#111111]/45 text-[#111111] text-xs uppercase tracking-[0.2em] font-semibold hover:bg-[#111111] hover:text-[#FCFAF7] active:scale-[0.98] transition-all"
+                    >
+                      {slide.secondaryCtaLabel}
+                    </Link>
+                  )}
+                </div>
               </>
             )}
           </motion.div>

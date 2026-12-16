@@ -17,8 +17,6 @@ const STATUS_OPTIONS = [
   'returned',
 ];
 
-const WHATSAPP_STATUS_OPTIONS = ['pending', 'confirmed', 'shipped', 'delivered', 'cancelled'];
-
 export default function OrdersPage() {
   const qc = useQueryClient();
   const { addToast } = useToast();
@@ -208,7 +206,7 @@ export default function OrdersPage() {
                         }}
                         className="px-2.5 py-1.5 border border-[#282521]/20 bg-white text-[11px] uppercase"
                       >
-                        {(row.isWhatsapp ? WHATSAPP_STATUS_OPTIONS : STATUS_OPTIONS).map((s) => (
+                        {STATUS_OPTIONS.map((s) => (
                           <option key={s} value={s}>
                             {s}
                           </option>

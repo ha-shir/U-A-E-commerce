@@ -14,28 +14,202 @@ import { recordAuditLog } from '../services/auditService.js';
 import { fromMinorUnits } from '../utils/precision.js';
 import { getCharityStats as fetchCharityStats } from '../services/charityService.js';
 
+const DEFAULT_HERO_BANNERS = [
+  {
+    title: 'Banner 01 — Signature Collection',
+    eyebrow: 'AUTUMN / SIGNATURE COLLECTION',
+    heading: 'THE ART OF BEAUTIFUL MATERIALS',
+    highlightedHeading: '',
+    subheading: 'Every Detail. Every Creation.',
+    description:
+      'Discover premium fabrics, intricate laces and carefully curated accessories for your next creation.',
+    ctaLabel: 'Explore Collections',
+    ctaLink: '/collections/fabrics',
+    secondaryCtaLabel: '',
+    secondaryCtaLink: '',
+    desktopImage: { url: '/images/hero-silk.jpg', publicId: '' },
+    mobileImage: { url: '/images/hero-silk.jpg', publicId: '' },
+    overlayOpacity: 85,
+    contentAlignment: 'left',
+    displayOrder: 0,
+    isActive: true,
+  },
+  {
+    title: 'Banner 02 — Artisanal Lacework',
+    eyebrow: 'ARTISANAL LACEWORK',
+    heading: 'DELICATE THREADS, TIMELESS FORM',
+    highlightedHeading: '',
+    subheading: 'Crafted for Bespoke Silhouettes.',
+    description:
+      'French Chantilly, botanical embroidery and scalloped borders selected for couture and bridal studios.',
+    ctaLabel: 'Discover Laces',
+    ctaLink: '/collections/lace',
+    secondaryCtaLabel: '',
+    secondaryCtaLink: '',
+    desktopImage: { url: '/images/hero-lace.jpg', publicId: '' },
+    mobileImage: { url: '/images/hero-lace.jpg', publicId: '' },
+    overlayOpacity: 85,
+    contentAlignment: 'left',
+    displayOrder: 1,
+    isActive: true,
+  },
+  {
+    title: 'Banner 03 — Your Order, Their Smile',
+    eyebrow: 'CHARITY INITIATIVE',
+    heading: 'YOUR ORDER, THEIR SMILE ❤️',
+    highlightedHeading: '',
+    subheading: '₹10 from Every Order',
+    description:
+      "A small contribution from us, made in your name, to make someone's life a little better.",
+    ctaLabel: 'Read Charity Story',
+    ctaLink: '/charity',
+    secondaryCtaLabel: '',
+    secondaryCtaLink: '',
+    desktopImage: { url: '/images/hero-atelier.jpg', publicId: '' },
+    mobileImage: { url: '/images/hero-atelier.jpg', publicId: '' },
+    overlayOpacity: 85,
+    contentAlignment: 'left',
+    displayOrder: 2,
+    isActive: true,
+  },
+];
+
+async function ensureDefaultBannersSeeded() {
+  const count = await Banner.countDocuments();
+  if (count === 0) {
+    await Banner.insertMany(DEFAULT_HERO_BANNERS);
+  }
+}
+
+function sanitizeBannerPayload(raw = {}, { partial = false } = {}) {
+  const payload = {};
+  const strFields = [
+    'title',
+    'eyebrow',
+    'heading',
+    'highlightedHeading',
+    'subheading',
+    'description',
+    'ctaLabel',
+    'ctaLink',
+    'secondaryCtaLabel',
+    'secondaryCtaLink',
+    'desktopPosition',
+    'mobilePosition',
+  ];
+  for (const key of strFields) {
+    if (raw[key] !== undefined) {
+      payload[key] = String(raw[key] || '').trim();
+    }
+  }
+
+  if (!partial && (!payload.title || payload.title.length < 2)) {
+    throw new ApiError(400, 'Banner Name is required (at least 2 characters)', 'VALIDATION_ERROR');
+  }
+  if (!partial && (!payload.heading || payload.heading.length < 2)) {
+    throw new ApiError(400, 'Main Heading is required (at least 2 characters)', 'VALIDATION_ERROR');
+  }
+
+  if (raw.desktopImage !== undefined) {
+    const url = String(raw.desktopImage?.url || '').trim();
+    if (!url || url.startsWith('blob:')) {
+      throw new ApiError(400, 'A valid Desktop Banner Image URL is required', 'VALIDATION_ERROR');
+    }
+    payload.desktopImage = {
+      url,
+      publicId: String(raw.desktopImage?.publicId || '').trim(),
+    };
+  } else if (!partial) {
+    throw new ApiError(400, 'Desktop Banner Image is required', 'VALIDATION_ERROR');
+  }
+
+  if (raw.mobileImage !== undefined) {
+    const mUrl = String(raw.mobileImage?.url || '').trim();
+    payload.mobileImage =
+      mUrl && !mUrl.startsWith('blob:')
+        ? { url: mUrl, publicId: String(raw.mobileImage?.publicId || '').trim() }
+        : null;
+  }
+
+  if (raw.overlayOpacity !== undefined) {
+    const num = Number(raw.overlayOpacity);
+    if (!Number.isFinite(num) || num < 0 || num > 100) {
+      throw new ApiError(400, 'Image Overlay Opacity must be between 0 and 100', 'VALIDATION_ERROR');
+    }
+    payload.overlayOpacity = Math.round(num);
+  }
+
+  if (raw.contentAlignment !== undefined) {
+    const align = String(raw.contentAlignment).toLowerCase();
+    if (!['left', 'center', 'right'].includes(align)) {
+      throw new ApiError(400, 'Content Alignment must be left, center, or right', 'VALIDATION_ERROR');
+    }
+    payload.contentAlignment = align;
+  }
+
+  if (raw.displayOrder !== undefined) {
+    payload.displayOrder = Number(raw.displayOrder) || 0;
+  }
+
+  if (raw.isActive !== undefined) {
+    payload.isActive = Boolean(raw.isActive);
+  }
+
+  return payload;
+}
+
 // --- Banners ---
 export const listBanners = asyncHandler(async (req, res) => {
+  await ensureDefaultBannersSeeded();
   const isAdmin = ['staff', 'super_admin'].includes(req.user?.role);
-  const banners = await Banner.find(isAdmin ? {} : { isActive: true }).sort({ displayOrder: 1 });
+  res.setHeader('Cache-Control', 'no-store');
+  const banners = await Banner.find(isAdmin ? {} : { isActive: true }).sort({
+    displayOrder: 1,
+    createdAt: 1,
+  });
   return sendSuccess(res, { banners });
 });
 
 export const createBanner = asyncHandler(async (req, res) => {
-  const banner = await Banner.create(req.body);
+  const payload = sanitizeBannerPayload(req.body, { partial: false });
+  if (req.body.displayOrder === undefined) {
+    const maxDoc = await Banner.findOne().sort({ displayOrder: -1 }).select('displayOrder').lean();
+    payload.displayOrder = maxDoc ? Number(maxDoc.displayOrder || 0) + 1 : 0;
+  }
+  const banner = await Banner.create(payload);
   await recordAuditLog({ req, action: 'CREATE_BANNER', resourceType: 'Banner', resourceId: banner._id });
   return sendSuccess(res, { banner }, 'Banner created', 201);
 });
 
 export const updateBanner = asyncHandler(async (req, res) => {
-  const banner = await Banner.findByIdAndUpdate(req.params.id, req.body, { new: true });
+  const payload = sanitizeBannerPayload(req.body, { partial: true });
+  const banner = await Banner.findByIdAndUpdate(req.params.id, payload, { new: true });
   if (!banner) throw new ApiError(404, 'Banner not found');
+  await recordAuditLog({ req, action: 'UPDATE_BANNER', resourceType: 'Banner', resourceId: banner._id });
   return sendSuccess(res, { banner }, 'Banner updated');
+});
+
+export const reorderBanners = asyncHandler(async (req, res) => {
+  const { orderedIds } = req.body || {};
+  if (!Array.isArray(orderedIds) || orderedIds.length === 0) {
+    throw new ApiError(400, 'orderedIds array is required', 'VALIDATION_ERROR');
+  }
+  const ops = orderedIds.map((id, idx) => ({
+    updateOne: {
+      filter: { _id: id },
+      update: { $set: { displayOrder: idx } },
+    },
+  }));
+  await Banner.bulkWrite(ops);
+  const banners = await Banner.find().sort({ displayOrder: 1, createdAt: 1 });
+  await recordAuditLog({ req, action: 'REORDER_BANNERS', resourceType: 'Banner', summary: `Reordered ${orderedIds.length} banners` });
+  return sendSuccess(res, { banners }, 'Banner order updated');
 });
 
 export const deleteBanner = asyncHandler(async (req, res) => {
   const banner = await Banner.findByIdAndDelete(req.params.id);
   if (!banner) throw new ApiError(404, 'Banner not found');
+  await recordAuditLog({ req, action: 'DELETE_BANNER', resourceType: 'Banner', resourceId: banner._id });
   return sendSuccess(res, null, 'Banner deleted');
 });
 
@@ -64,11 +238,13 @@ export const deleteCollection = asyncHandler(async (req, res) => {
 
 // --- Homepage CMS ---
 export const getHomepageContent = asyncHandler(async (req, res) => {
+  await ensureDefaultBannersSeeded();
   const isAdmin = ['staff', 'super_admin'].includes(req.user?.role);
   const filter = isAdmin ? {} : { isVisible: true, isPublished: true };
+  res.setHeader('Cache-Control', 'no-store');
   const [sections, banners, collections, testimonials] = await Promise.all([
     HomepageSection.find(filter).sort({ displayOrder: 1 }),
-    Banner.find(isAdmin ? {} : { isActive: true }).sort({ displayOrder: 1 }),
+    Banner.find(isAdmin ? {} : { isActive: true }).sort({ displayOrder: 1, createdAt: 1 }),
     Collection.find(isAdmin ? {} : { isActive: true, isFeatured: true }).sort({ displayOrder: 1 }),
     Testimonial.find(isAdmin ? {} : { isActive: true }).sort({ displayOrder: 1, createdAt: -1 }),
   ]);

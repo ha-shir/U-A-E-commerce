@@ -129,6 +129,9 @@ export function StoreProvider({ children }) {
       refreshCharityStats();
       apiRequest('/settings')
         .then((d) => d?.settings && setLiveSettings(d.settings))
+        .catch(() => { });
+      apiRequest('/homepage')
+        .then((d) => d && setLiveHomepage(d))
         .catch(() => {});
     };
     window.addEventListener('focus', onFocus);

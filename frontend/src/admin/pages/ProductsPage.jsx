@@ -34,7 +34,7 @@ const INITIAL_FORM = {
   isNewArrival: false,
   isFeatured: false,
   isDyeable: false,
-  hasWatermark: false,
+  hasWatermark: true,
   status: 'published',
   preservedIncrement: null,
 };
@@ -318,7 +318,7 @@ export default function ProductsPage() {
       isNewArrival: Boolean(p.isNewArrival),
       isFeatured: Boolean(p.isFeatured),
       isDyeable: Boolean(p.isDyeable),
-      hasWatermark: Boolean(p.hasWatermark),
+      hasWatermark: true,
       status: p.status || 'published',
       preservedIncrement: p.quantityIncrement ?? null,
     });
@@ -449,7 +449,7 @@ export default function ProductsPage() {
       isNewArrival: form.isNewArrival,
       isFeatured: form.isFeatured,
       isDyeable: form.isDyeable,
-      hasWatermark: form.hasWatermark,
+      hasWatermark: true,
       status: form.status,
     });
   };
@@ -1165,15 +1165,6 @@ export default function ProductsPage() {
                       className="accent-[#282521]"
                     />
                     Dyeable
-                  </label>
-                  <label className="flex items-center gap-2 cursor-pointer">
-                    <input
-                      type="checkbox"
-                      checked={form.hasWatermark}
-                      onChange={(e) => setForm({ ...form, hasWatermark: e.target.checked })}
-                      className="accent-[#282521]"
-                    />
-                    Add Brand Watermark
                   </label>
                 </div>
 
