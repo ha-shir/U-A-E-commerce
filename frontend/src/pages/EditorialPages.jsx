@@ -17,15 +17,16 @@ export function AboutPage() {
 
   return (
     <main className="max-w-[1100px] mx-auto px-4 sm:px-6 lg:px-10 py-14 sm:py-20 space-y-16">
-      <div className="max-w-2xl space-y-3 border-b border-[#282521]/10 pb-6">
+      <div className="max-w-3xl space-y-3 border-b border-[#282521]/10 pb-6">
         <p className="text-[11px] uppercase tracking-[0.24em] text-[#651728] font-semibold">
           Our Studio · {siteConfig.contact.address}
         </p>
         <h1 className="font-serif text-4xl sm:text-5xl text-[#282521] font-normal">
-          {siteConfig.brandStory.heading}
+          Where Creativity Begins
         </h1>
         <p className="text-sm sm:text-base text-[#8A6D43] font-medium">
-          {siteConfig.contact.businessName} · {siteConfig.brandTagline}
+          U &amp; A Creations By Angel Rose – Fabrics, Laces, Linings &amp; Tailoring Essentials –
+          Everything for Your Creative Journey.
         </p>
       </div>
 
@@ -38,51 +39,93 @@ export function AboutPage() {
           />
         </div>
         <div className="md:col-span-6 space-y-5 text-sm sm:text-base leading-relaxed text-[#282521]/80">
-          {siteConfig.brandStory.paragraphs.map((p, i) => (
-            <p key={i}>{p}</p>
-          ))}
           <p>
-            From pure mulberry silk charmeuse, handloom Banarasi organza, and tissue zari brocade to
-            delicate French Chantilly laces, breathable linings, and couture beads &amp; freshwater
-            pearls, every material is handpicked and inspected before dispatch from our studio in{' '}
-            {siteConfig.contact.address}.
+            U &amp; A Creations By Angel Rose is a thoughtfully curated destination for fabrics,
+            laces, lining materials, and essential tailoring accessories, bringing together
+            everything needed to create, design, stitch, and finish beautiful garments.
           </p>
           <p>
-            Whether you are crafting a bridal trousseau, bespoke boutique ensemble, or custom
-            studio creation, we offer accurate cut-to-order meterage, personalized WhatsApp swatch
-            consultations, and Pan-India dispatch.
+            We understand that every creation begins with the right materials and that the finest
+            details make all the difference. With this in mind, we offer a carefully selected range
+            of textiles and garment-making essentials to support designers, dressmakers, tailoring
+            professionals, boutiques, and individuals who love creating their own unique styles.
           </p>
         </div>
       </div>
 
-      {/* Studio Pillars */}
-      <section className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
-        {[
-          {
-            title: 'Curated Fabrics',
-            body: 'Handpicked silks, organzas, linens, brocades, and dyeable weaves with rich drape.',
-          },
-          {
-            title: 'Artisanal Laces & Linings',
-            body: 'Delicate embroidered borders, Chantilly trims, and breathable linings tailored to match.',
-          },
-          {
-            title: 'Tailoring Accessories',
-            body: 'Freshwater pearls, glass seed beads, buttons, and studio notions to complete every piece.',
-          },
-          {
-            title: 'Careful Inspection',
-            body: 'Every cut-to-length order is measured and quality-checked prior to dispatch.',
-          },
-        ].map((item) => (
-          <div
-            key={item.title}
-            className="p-6 bg-[#F5EFE6]/70 border border-[#B89A68]/35 space-y-2"
-          >
-            <h2 className="font-serif text-xl text-[#282521]">{item.title}</h2>
-            <p className="text-xs sm:text-sm leading-relaxed text-[#282521]/75">{item.body}</p>
-          </div>
-        ))}
+      {/* Our Product Collection */}
+      <section className="space-y-6">
+        <div className="border-b border-[#282521]/10 pb-3">
+          <h2 className="font-serif text-2xl sm:text-3xl text-[#282521] font-normal">
+            Our Product Collection
+          </h2>
+        </div>
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
+          {[
+            {
+              title: 'Fabrics for Every Creation',
+              body: 'Explore a diverse selection of fabrics suitable for different styles, occasions, and creative requirements. From everyday garment making to special-occasion outfits, we aim to bring together materials that offer versatility, quality, and beautiful finishing possibilities.',
+            },
+            {
+              title: 'Laces & Decorative Trims',
+              body: 'Discover a wide variety of laces, decorative borders, and embellishment materials designed to add character and detail to your creations. Whether you are designing a simple outfit or an intricately detailed garment, the right finishing touches are always within reach.',
+            },
+            {
+              title: 'Lining Materials',
+              body: 'We offer different types of lining fabrics to complement various garment styles and construction requirements. From lightweight linings to suitable materials for structured garments, our collection helps achieve comfort, proper fit, and a neat professional finish.',
+            },
+            {
+              title: 'Tailoring & Garment Designing Accessories',
+              body: 'Beyond fabrics, we bring together essential accessories required for stitching, garment construction, cutting, measuring, and designing. Our range includes measuring tapes, cutting tools, tailoring essentials, and various accessories that support the complete garment-making process.',
+            },
+          ].map((item) => (
+            <div
+              key={item.title}
+              className="p-6 bg-[#F5EFE6]/70 border border-[#B89A68]/35 space-y-2.5"
+            >
+              <h3 className="font-serif text-xl text-[#282521]">{item.title}</h3>
+              <p className="text-xs sm:text-sm leading-relaxed text-[#282521]/80">{item.body}</p>
+            </div>
+          ))}
+        </div>
+      </section>
+
+      {/* Vision & Commitment */}
+      <section className="grid grid-cols-1 md:grid-cols-2 gap-6">
+        <div className="p-6 sm:p-8 bg-[#FCFAF7] border border-[#282521]/10 space-y-3 text-sm leading-relaxed text-[#282521]/80">
+          <h2 className="font-serif text-2xl text-[#282521] font-normal">
+            Everything You Need, Under One Roof
+          </h2>
+          <p>
+            At U &amp; A Creations By Angel Rose, our vision is to make sourcing fabrics and
+            tailoring essentials easier and more convenient. Instead of searching across multiple
+            stores for different requirements, customers can explore a wide range of fabrics, laces,
+            linings, and stitching accessories in one place.
+          </p>
+          <p>
+            Whether you are a professional designer, an independent tailor, a boutique owner, a
+            fashion enthusiast, or someone creating a special outfit, we aim to provide the
+            materials and essentials that help bring your ideas to life.
+          </p>
+        </div>
+
+        <div className="p-6 sm:p-8 bg-[#FCFAF7] border border-[#282521]/10 space-y-3 text-sm leading-relaxed text-[#282521]/80">
+          <h2 className="font-serif text-2xl text-[#282521] font-normal">Our Commitment</h2>
+          <p>
+            We believe that every garment tells a story, and every detail contributes to its beauty.
+            Our focus is on offering a thoughtfully selected product range, convenient customer
+            support, and a reliable shopping experience.
+          </p>
+          <p>
+            Based in Thrissur, Kerala, India, U &amp; A Creations By Angel Rose proudly serves
+            customers through our online platform, making fabrics and garment-making essentials
+            accessible to customers across India.
+          </p>
+          <p className="pt-1 font-serif italic text-base text-[#651728]">
+            U &amp; A Creations By Angel Rose – Bringing Fabrics, Creativity &amp; Every Stitching
+            Essential Together.
+          </p>
+        </div>
       </section>
 
       {/* Your Order, Their Smile Charity Section */}

@@ -120,9 +120,9 @@ export default function BagDrawer() {
             animate={{ x: 0 }}
             exit={{ x: '100%' }}
             transition={{ duration: 0.3, ease: [0.22, 1, 0.36, 1] }}
-            className="fixed top-0 right-0 bottom-0 w-full max-w-[420px] bg-[#F8F5EF] z-50 flex flex-col border-l border-[#282521]/10"
+            className="fixed top-0 right-0 bottom-0 h-[100dvh] max-h-[100dvh] w-full max-w-[420px] bg-[#F8F5EF] z-50 flex flex-col overflow-hidden border-l border-[#282521]/10"
           >
-            <div className="flex items-center justify-between px-6 py-5 border-b border-[#282521]/10">
+            <div className="shrink-0 flex items-center justify-between px-6 py-5 border-b border-[#282521]/10">
               <h2 className="font-serif text-2xl text-[#282521]">Shopping Bag</h2>
               <button
                 type="button"
@@ -150,7 +150,11 @@ export default function BagDrawer() {
               </div>
             ) : (
               <>
-                <div className="flex-1 overflow-y-auto overscroll-contain px-5 sm:px-6 py-5 divide-y divide-[#282521]/10">
+                <div
+                  data-lenis-prevent
+                  style={{ WebkitOverflowScrolling: 'touch', touchAction: 'pan-y' }}
+                  className="flex-1 min-h-0 overflow-y-auto overscroll-contain px-5 sm:px-6 py-5 divide-y divide-[#282521]/10"
+                >
                   {bag.map((item) => {
                     const step = item.product.qtyStep || 1;
                     const min = item.product.minOrderQty || 1;

@@ -78,12 +78,12 @@ export default function HeroSection() {
     return fallbackSlides.map((s, idx) =>
       idx === 2
         ? {
-            ...s,
-            isCharitySlide: true,
-            overlayOpacity: 85,
-            contentAlignment: 'left',
-            alt: s.alt || 'U & A Creations By Angel Rose — Your Order, Their Smile Charity Initiative',
-          }
+          ...s,
+          isCharitySlide: true,
+          overlayOpacity: 85,
+          contentAlignment: 'left',
+          alt: s.alt || 'U & A Creations By Angel Rose — Your Order, Their Smile Charity Initiative',
+        }
         : { ...s, overlayOpacity: 85, contentAlignment: 'left' }
     );
   }, [liveHomepage]);
@@ -161,13 +161,13 @@ export default function HeroSection() {
               background:
                 slide.contentAlignment === 'right'
                   ? `linear-gradient(to left, rgba(252,250,247,${scrimAlpha}), rgba(252,250,247,${(
-                      scrimAlpha * 0.7
-                    ).toFixed(2)}), transparent)`
+                    scrimAlpha * 0.7
+                  ).toFixed(2)}), transparent)`
                   : slide.contentAlignment === 'center'
                     ? `rgba(252,250,247,${(scrimAlpha * 0.68).toFixed(2)})`
                     : `linear-gradient(to right, rgba(252,250,247,${scrimAlpha}), rgba(252,250,247,${(
-                        scrimAlpha * 0.7
-                      ).toFixed(2)}), transparent)`,
+                      scrimAlpha * 0.7
+                    ).toFixed(2)}), transparent)`,
             }}
           />
         </motion.div>
