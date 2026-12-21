@@ -11,7 +11,6 @@ import OrdersPage from './pages/OrdersPage';
 import {
   InventoryPage,
   CustomersPage,
-  PaymentsPage,
   CouponsPage,
   ShippingPage,
 } from './pages/OperationsPages';
@@ -62,7 +61,6 @@ export default function AdminApp() {
               <Route path="inventory" element={<InventoryPage />} />
               <Route path="orders" element={<OrdersPage />} />
               <Route path="customers" element={<CustomersPage />} />
-              <Route path="payments" element={<PaymentsPage />} />
               <Route path="shipping" element={<ShippingPage />} />
               <Route path="coupons" element={<CouponsPage />} />
               <Route path="banners" element={<HeroBannersPage />} />

@@ -46,6 +46,9 @@ const settingsSchema = new mongoose.Schema(
     },
     reviewsEnabled: { type: Boolean, default: true },
     charityTotal: { type: Number, default: 0, min: 0 },
+    charityResetAt: { type: Date, default: null },
+    lastCharityCollectedAmount: { type: Number, default: 0, min: 0 },
+    lastCharityClearedAt: { type: Date, default: null },
     privacyPolicy: {
       type: String,
       default: 'We collect only the contact and order details required to fulfill studio enquiries and deliveries.',

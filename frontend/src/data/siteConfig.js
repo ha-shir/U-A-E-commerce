@@ -105,6 +105,8 @@ export const siteConfig = {
     eyebrow: 'THE STUDIO',
     heading: 'Where Creativity Begins',
     paragraphs: [
+      'U & A Creations by Angel Rose is a curated destination for designers, dressmakers, and studios seeking materials of quiet distinction. Every bolt of fabric, length of lace, lining weave, and finishing notion is selected for its tactile integrity, drape, and enduring character.',
+      'Whether composing a bridal silhouette, tailoring an everyday classic, or sourcing intricate embellishments, we bring together foundational textiles and delicate details under one roof.',
       'U & A Creations By Angel Rose is a thoughtfully curated destination for fabrics, laces, lining materials, and essential tailoring accessories, bringing together everything needed to create, design, stitch, and finish beautiful garments.',
       'We understand that every creation begins with the right materials and that the finest details make all the difference—supporting designers, dressmakers, tailoring professionals, boutiques, and individuals across India.',
     ],

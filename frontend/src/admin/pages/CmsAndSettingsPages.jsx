@@ -371,32 +371,6 @@ export function ReviewsPage() {
 export function SettingsPage() {
   const { addToast } = useToast();
   const [form, setForm] = useState(null);
-  const [qrUploading, setQrUploading] = useState(false);
-
-  const handleQrUpload = async (e) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    setQrUploading(true);
-    try {
-      const fd = new FormData();
-      fd.append('images', file);
-      const res = await api.post('/products/upload', fd, {
-        headers: { 'Content-Type': 'multipart/form-data' },
-      });
-      const uploaded = res.data?.data?.images?.[0];
-      if (uploaded?.url) {
-        setForm((prev) => ({
-          ...prev,
-          upiQrImage: { url: uploaded.url, publicId: uploaded.publicId || '' },
-        }));
-        addToast('Payment QR scanner uploaded');
-      }
-    } catch {
-      addToast('QR upload failed', 'error');
-    } finally {
-      setQrUploading(false);
-    }
-  };
 
   const { data } = useQuery({
     queryKey: ['admin-settings'],
@@ -519,46 +493,6 @@ export function SettingsPage() {
               </div>
             </div>
           )}
-        </div>
-
-        {/* Payment Scanner (UPI QR) */}
-        <div className="pt-4 border-t border-[#282521]/10 space-y-4">
-          <div>
-            <p className="uppercase tracking-[0.14em] font-semibold text-[#282521]">
-              Payment Scanner (UPI QR)
-            </p>
-            <p className="text-[11px] text-[#282521]/60 mt-0.5">
-              Upload your UPI QR scanner image and UPI ID to show on Checkout and include in WhatsApp bookings.
-            </p>
-          </div>
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 items-start">
-            <div>
-              <label className="block uppercase tracking-[0.14em] mb-1">UPI ID</label>
-              <input
-                placeholder="e.g. uacreations@okaxis"
-                value={form.upiId || ''}
-                onChange={(e) => setForm({ ...form, upiId: e.target.value })}
-                className="w-full px-3 py-2 border border-[#282521]/20"
-              />
-            </div>
-            <div>
-              <label className="block uppercase tracking-[0.14em] mb-1">QR Scanner Image</label>
-              <div className="flex items-center gap-3">
-                <label className="inline-flex items-center gap-1.5 px-3.5 py-2 border border-[#282521]/25 bg-[#F8F5EF] cursor-pointer hover:bg-[#282521] hover:text-white transition-colors">
-                  <Upload className="w-3.5 h-3.5" />
-                  <span>{qrUploading ? 'Uploading...' : 'Upload QR'}</span>
-                  <input type="file" accept="image/*" onChange={handleQrUpload} className="hidden" />
-                </label>
-                {form.upiQrImage?.url && (
-                  <img
-                    src={form.upiQrImage.url}
-                    alt="UPI Payment QR"
-                    className="w-12 h-12 object-contain border border-[#282521]/15 bg-white"
-                  />
-                )}
-              </div>
-            </div>
-          </div>
         </div>
 
         <button

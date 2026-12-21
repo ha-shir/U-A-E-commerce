@@ -9,10 +9,15 @@ import { Testimonial } from '../models/Testimonial.js';
 import { User } from '../models/User.js';
 import { Order } from '../models/Order.js';
 import { Product } from '../models/Product.js';
+import { WhatsappEnquiry } from '../models/WhatsappEnquiry.js';
 import { ApiError, asyncHandler, sendSuccess } from '../utils/apiResponse.js';
 import { recordAuditLog } from '../services/auditService.js';
 import { fromMinorUnits } from '../utils/precision.js';
-import { getCharityStats as fetchCharityStats } from '../services/charityService.js';
+import {
+  getCharityStats as fetchCharityStats,
+  clearCharityFund as clearCharityFundService,
+  updateLastCharityCollected as updateLastCharityCollectedService,
+} from '../services/charityService.js';
 
 const DEFAULT_HERO_BANNERS = [
   {
@@ -274,6 +279,22 @@ export const getCharityStats = asyncHandler(async (_req, res) => {
   return sendSuccess(res, { stats });
 });
 
+export const clearCharityFund = asyncHandler(async (_req, res) => {
+  const stats = await clearCharityFundService();
+  res.setHeader('Cache-Control', 'no-store');
+  return sendSuccess(res, { stats });
+});
+
+export const updateLastCharityCollected = asyncHandler(async (req, res) => {
+  const parsed = Number(req.body?.amount);
+  if (!Number.isFinite(parsed) || parsed < 0) {
+    throw new ApiError(400, 'VALIDATION_ERROR', 'Please enter a valid non-negative amount.');
+  }
+  const stats = await updateLastCharityCollectedService(parsed);
+  res.setHeader('Cache-Control', 'no-store');
+  return sendSuccess(res, { stats });
+});
+
 // --- Settings ---
 export const getPublicSettings = asyncHandler(async (_req, res) => {
   res.setHeader('Cache-Control', 'no-store');
@@ -307,6 +328,8 @@ export const getPublicSettings = asyncHandler(async (_req, res) => {
       reviewsEnabled: obj.reviewsEnabled,
       charityTotal: charityStats.totalCharityAmount,
       charityOrdersCount: charityStats.totalOrders,
+      lastCharityCollectedAmount: charityStats.lastCollectedAmount,
+      lastCharityClearedAt: charityStats.lastClearedAt,
       privacyPolicy: obj.privacyPolicy,
       termsConditions: obj.termsConditions,
       shippingPolicy: obj.shippingPolicy,
@@ -436,27 +459,99 @@ export const moderateReview = asyncHandler(async (req, res) => {
 
 // --- Customers & Staff (Admin) ---
 export const listCustomers = asyncHandler(async (_req, res) => {
-  const customers = await User.find({ role: 'customer' }).sort({ createdAt: -1 });
-  const orderStats = await Order.aggregate([
-    { $match: { user: { $ne: null }, orderStatus: { $ne: 'cancelled' } } },
-    { $group: { _id: '$user', orderCount: { $sum: 1 }, totalSpentMinor: { $sum: '$totalMinor' } } },
+  const [customers, orderStats, userEnquiryStats, guestEnquiryStats] = await Promise.all([
+    User.find({ role: 'customer' }).sort({ createdAt: -1 }),
+    Order.aggregate([
+      { $match: { user: { $ne: null }, orderStatus: { $ne: 'cancelled' } } },
+      { $sort: { createdAt: 1 } },
+      {
+        $group: {
+          _id: '$user',
+          orderCount: { $sum: 1 },
+          totalSpentMinor: { $sum: '$totalMinor' },
+          latestPhone: { $last: '$customerPhone' },
+        },
+      },
+    ]),
+    WhatsappEnquiry.aggregate([
+      { $match: { user: { $ne: null }, status: { $ne: 'cancelled' } } },
+      { $sort: { createdAt: 1 } },
+      {
+        $group: {
+          _id: '$user',
+          enquiryCount: { $sum: 1 },
+          enquiryTotal: { $sum: '$totalAmount' },
+          latestWhatsappPhone: { $last: '$customerPhone' },
+        },
+      },
+    ]),
+    WhatsappEnquiry.aggregate([
+      { $match: { user: null, status: { $ne: 'cancelled' }, customerPhone: { $ne: '' } } },
+      { $sort: { createdAt: 1 } },
+      {
+        $group: {
+          _id: '$customerPhone',
+          customerName: { $last: '$customerName' },
+          customerEmail: { $last: '$customerEmail' },
+          enquiryCount: { $sum: 1 },
+          enquiryTotal: { $sum: '$totalAmount' },
+          createdAt: { $last: '$createdAt' },
+        },
+      },
+    ]),
   ]);
-  const statMap = new Map(orderStats.map((s) => [s._id.toString(), s]));
 
-  const data = customers.map((c) => {
+  const statMap = new Map(orderStats.map((s) => [s._id.toString(), s]));
+  const enquiryMap = new Map(userEnquiryStats.map((s) => [s._id.toString(), s]));
+
+  const registeredData = customers.map((c) => {
     const s = statMap.get(c._id.toString());
+    const eq = enquiryMap.get(c._id.toString());
+    const fallbackAddressPhone = (c.addresses || []).find((a) => a?.phone)?.phone || '';
+    const whatsappNumber =
+      eq?.latestWhatsappPhone || s?.latestPhone || c.phone || fallbackAddressPhone || '';
     return {
       id: c._id,
       name: c.name,
       email: c.email,
-      phone: c.phone,
+      phone: c.phone || fallbackAddressPhone || '',
+      whatsappNumber,
       status: c.status,
       addresses: c.addresses,
       createdAt: c.createdAt,
-      orderCount: s?.orderCount || 0,
-      totalSpent: fromMinorUnits(s?.totalSpentMinor || 0),
+      orderCount: (s?.orderCount || 0) + (eq?.enquiryCount || 0),
+      totalSpent: fromMinorUnits(s?.totalSpentMinor || 0) + (eq?.enquiryTotal || 0),
+      isGuest: false,
     };
   });
+
+  const registeredPhones = new Set(
+    registeredData
+      .map((c) => String(c.whatsappNumber || c.phone || '').replace(/[^0-9]/g, '').slice(-10))
+      .filter(Boolean)
+  );
+
+  const guestData = guestEnquiryStats
+    .filter((g) => {
+      const norm = String(g._id || '').replace(/[^0-9]/g, '').slice(-10);
+      return !norm || !registeredPhones.has(norm);
+    })
+    .map((g) => ({
+      id: `wa-${g._id}`,
+      name: g.customerName || 'WhatsApp Customer',
+      email: g.customerEmail || '—',
+      phone: g._id,
+      whatsappNumber: g._id,
+      status: 'guest',
+      createdAt: g.createdAt,
+      orderCount: g.enquiryCount || 0,
+      totalSpent: g.enquiryTotal || 0,
+      isGuest: true,
+    }));
+
+  const data = [...registeredData, ...guestData].sort(
+    (a, b) => new Date(b.createdAt) - new Date(a.createdAt)
+  );
 
   return sendSuccess(res, { customers: data });
 });

@@ -51,6 +51,8 @@ export default function ProductCard({ product }) {
       return product.colorVariants.map((cv) => ({
         name: cv.name,
         hex: cv.hex || '#F4EFE6',
+        sku: cv.sku || '',
+        price: cv.price !== null && cv.price !== undefined ? Number(cv.price) : null,
         images: (cv.images || [])
           .map((img) => (typeof img === 'string' ? img : img?.url))
           .filter(Boolean),
@@ -60,6 +62,8 @@ export default function ProductCard({ product }) {
       return product.colors.map((c) => ({
         name: c.name,
         hex: c.hex || '#F4EFE6',
+        sku: c.sku || '',
+        price: c.price !== null && c.price !== undefined ? Number(c.price) : null,
         images: (c.images || [])
           .map((img) => (typeof img === 'string' ? img : img?.url))
           .filter(Boolean),
@@ -92,14 +96,19 @@ export default function ProductCard({ product }) {
   const primaryImg = optimizeCloudinaryUrl(rawPrimary);
   const secondaryImg = rawSecondary ? optimizeCloudinaryUrl(rawSecondary) : '';
 
+  const hasCustomColorPrice =
+    activeSwatch?.price !== null && activeSwatch?.price !== undefined && !isNaN(activeSwatch.price);
   const regularPrice = product.regularPrice ?? product.price ?? 0;
   const hasDiscount =
+    !hasCustomColorPrice &&
     product.salePrice !== null &&
     product.salePrice !== undefined &&
     product.salePrice < regularPrice;
-  const displayPrice = hasDiscount
-    ? product.salePrice
-    : product.price ?? regularPrice;
+  const displayPrice = hasCustomColorPrice
+    ? activeSwatch.price
+    : hasDiscount
+      ? product.salePrice
+      : product.price ?? regularPrice;
 
   const shortUnit =
     UNIT_SHORT_MAP[product.sellingUnit] || product.customUnitLabel || product.sellingUnit || 'm';
@@ -231,7 +240,12 @@ export default function ProductCard({ product }) {
             disabled={!product.inStock}
             onClick={() =>
               addToBag(
-                { ...product, id: productId },
+                {
+                  ...product,
+                  id: productId,
+                  price: displayPrice,
+                  sku: activeSwatch?.sku || product.sku,
+                },
                 product.minOrderQty || product.minOrderQuantity || 1,
                 activeSwatch || product.colors?.[0]
               )

@@ -43,6 +43,8 @@ export function StoreProvider({ children }) {
   const [charityStats, setCharityStats] = useState({
     totalOrders: 0,
     totalCharityAmount: 0,
+    lastCollectedAmount: 0,
+    lastClearedAt: null,
     contributionPerOrder: 10,
     currency: 'INR',
     loaded: false,
@@ -73,6 +75,8 @@ export function StoreProvider({ children }) {
         setCharityStats({
           totalOrders: Number(d.stats.totalOrders) || 0,
           totalCharityAmount: Number(d.stats.totalCharityAmount) || 0,
+          lastCollectedAmount: Number(d.stats.lastCollectedAmount) || 0,
+          lastClearedAt: d.stats.lastClearedAt || null,
           contributionPerOrder: Number(d.stats.contributionPerOrder) || 10,
           currency: d.stats.currency || 'INR',
           loaded: true,
@@ -95,6 +99,8 @@ export function StoreProvider({ children }) {
               : {
                 totalOrders: Number(d.settings.charityOrdersCount) || 0,
                 totalCharityAmount: Number(d.settings.charityTotal) || 0,
+                lastCollectedAmount: Number(d.settings.lastCharityCollectedAmount) || 0,
+                lastClearedAt: d.settings.lastCharityClearedAt || null,
                 contributionPerOrder: 10,
                 currency: 'INR',
                 loaded: true,
@@ -132,7 +138,7 @@ export function StoreProvider({ children }) {
         .catch(() => { });
       apiRequest('/homepage')
         .then((d) => d && setLiveHomepage(d))
-        .catch(() => {});
+        .catch(() => { });
     };
     window.addEventListener('focus', onFocus);
     return () => window.removeEventListener('focus', onFocus);
@@ -218,20 +224,30 @@ export function StoreProvider({ children }) {
     const { openDrawer = true } = options;
     const color = selectedColor || product.colors?.[0] || { name: 'Standard', hex: '#F4EFE6' };
     const qty = Number(quantity) || product.minOrderQty || product.minOrderQuantity || 1;
+    const effectivePrice =
+      color?.price !== null && color?.price !== undefined && color?.price !== ''
+        ? Number(color.price)
+        : product.price;
+    const effectiveSku = (color?.sku || '').trim() || product.sku || '';
+    const itemProduct =
+      effectivePrice !== product.price || effectiveSku !== product.sku
+        ? { ...product, price: effectivePrice, sku: effectiveSku }
+        : product;
 
     setBag((prev) => {
       const existingIndex = prev.findIndex(
-        (item) => item.product.id === product.id && item.color.name === color.name
+        (item) => item.product.id === itemProduct.id && item.color.name === color.name
       );
       if (existingIndex > -1) {
         const updated = [...prev];
         updated[existingIndex] = {
           ...updated[existingIndex],
+          product: itemProduct,
           quantity: Number((updated[existingIndex].quantity + qty).toFixed(2)),
         };
         return updated;
       }
-      return [...prev, { product, quantity: qty, color, variantId }];
+      return [...prev, { product: itemProduct, quantity: qty, color, variantId }];
     });
 
     if (product._id) {

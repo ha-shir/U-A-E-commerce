@@ -176,3 +176,60 @@ export async function markWhatsappEnquiryRead(req, res, next) {
     return next(err);
   }
 }
+
+export async function updateWhatsappEnquiryItems(req, res, next) {
+  try {
+    const incomingItems = Array.isArray(req.body?.items) ? req.body.items : [];
+    if (incomingItems.length === 0) {
+      throw new ApiError(
+        400,
+        'Order must contain at least one item. Set status to Cancelled if all items are unavailable.',
+        'VALIDATION_ERROR'
+      );
+    }
+
+    const enquiry = await WhatsappEnquiry.findById(req.params.id);
+    if (!enquiry) {
+      throw new ApiError(404, 'Enquiry not found', 'NOT_FOUND');
+    }
+
+    let totalAmount = 0;
+    const nextItems = incomingItems.map((it) => {
+      const qty = Number(it.quantity);
+      const unitPrice = Number(it.unitPrice);
+      if (
+        !it.productName?.trim() ||
+        !Number.isFinite(qty) ||
+        qty <= 0 ||
+        !Number.isFinite(unitPrice) ||
+        unitPrice < 0
+      ) {
+        throw new ApiError(400, 'Each order item needs a valid name, quantity (> 0), and price.', 'VALIDATION_ERROR');
+      }
+      const lineTotal = Number((qty * unitPrice).toFixed(2));
+      totalAmount += lineTotal;
+      return {
+        productId: it.productId || undefined,
+        productSlug: it.productSlug || '',
+        productName: it.productName.trim(),
+        sku: (it.sku || '').trim().toUpperCase(),
+        imageUrl: it.imageUrl || '',
+        colorName: (it.colorName || it.variantLabel || 'Standard').trim(),
+        colorHex: it.colorHex || '',
+        quantity: qty,
+        unit: it.unit || it.sellingUnit || 'meter',
+        unitPrice,
+        lineTotal,
+      };
+    });
+
+    enquiry.items = nextItems;
+    enquiry.totalAmount = Number(totalAmount.toFixed(2));
+    enquiry.isRead = true;
+    await enquiry.save();
+
+    return sendSuccess(res, { enquiry: enquiry.toObject() }, 'Order items updated');
+  } catch (err) {
+    return next(err);
+  }
+}

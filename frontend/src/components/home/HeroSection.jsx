@@ -228,6 +228,12 @@ export default function HeroSection() {
                   </div>
                 </div>
 
+                {Number(charityStats?.lastCollectedAmount) > 0 && (
+                  <p className="text-[11px] sm:text-xs uppercase tracking-[0.16em] text-[#651728] font-medium mb-3">
+                    Last Time Collected: ₹{Number(charityStats.lastCollectedAmount).toLocaleString('en-IN')}
+                  </p>
+                )}
+
                 <div className="space-y-0.5">
                   <p className="text-[11px] sm:text-xs uppercase tracking-[0.2em] font-semibold text-[#8A6D43]">
                     U &amp; A Creations By Angel Rose

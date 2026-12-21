@@ -14,6 +14,8 @@ export function AboutPage() {
   const charityOrders = Number(charityStats?.totalOrders ?? liveSettings?.charityOrdersCount) || 0;
   const charityTotal =
     Number(charityStats?.totalCharityAmount ?? liveSettings?.charityTotal) || 0;
+  const lastCollectedAmount =
+    Number(charityStats?.lastCollectedAmount ?? liveSettings?.lastCharityCollectedAmount) || 0;
 
   return (
     <main className="max-w-[1100px] mx-auto px-4 sm:px-6 lg:px-10 py-14 sm:py-20 space-y-16">
@@ -45,6 +47,9 @@ export function AboutPage() {
             everything needed to create, design, stitch, and finish beautiful garments.
           </p>
           <p>
+            Whether you are crafting a bridal trousseau, bespoke boutique ensemble, or custom
+            studio creation, we offer accurate cut-to-order meterage, personalized WhatsApp swatch
+            consultations, and Pan-India dispatch.
             We understand that every creation begins with the right materials and that the finest
             details make all the difference. With this in mind, we offer a carefully selected range
             of textiles and garment-making essentials to support designers, dressmakers, tailoring
@@ -52,6 +57,36 @@ export function AboutPage() {
           </p>
         </div>
       </div>
+
+      {/* Studio Pillars */}
+      <section className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+        {[
+          {
+            title: 'Curated Fabrics',
+            body: 'Handpicked silks, organzas, linens, brocades, and dyeable weaves with rich drape.',
+          },
+          {
+            title: 'Artisanal Laces & Linings',
+            body: 'Delicate embroidered borders, Chantilly trims, and breathable linings tailored to match.',
+          },
+          {
+            title: 'Tailoring Accessories',
+            body: 'Freshwater pearls, glass seed beads, buttons, and studio notions to complete every piece.',
+          },
+          {
+            title: 'Careful Inspection',
+            body: 'Every cut-to-length order is measured and quality-checked prior to dispatch.',
+          },
+        ].map((item) => (
+          <div
+            key={item.title}
+            className="p-6 bg-[#F5EFE6]/70 border border-[#B89A68]/35 space-y-2"
+          >
+            <h2 className="font-serif text-xl text-[#282521]">{item.title}</h2>
+            <p className="text-xs sm:text-sm leading-relaxed text-[#282521]/75">{item.body}</p>
+          </div>
+        ))}
+      </section>
 
       {/* Our Product Collection */}
       <section className="space-y-6">
@@ -422,6 +457,8 @@ export function CharityPage() {
   const { liveSettings, charityStats } = useStore();
   const charityTotal =
     Number(charityStats?.totalCharityAmount ?? liveSettings?.charityTotal) || 0;
+  const lastCollectedAmount =
+    Number(charityStats?.lastCollectedAmount ?? liveSettings?.lastCharityCollectedAmount) || 0;
 
   return (
     <main className="max-w-[840px] mx-auto px-4 sm:px-6 lg:px-10 py-14 sm:py-20 space-y-10">
@@ -457,10 +494,15 @@ export function CharityPage() {
           </p>
         </div>
 
-        <div className="pt-3">
+        <div className="pt-3 flex flex-wrap items-center justify-center gap-3">
           <span className="inline-flex items-center gap-2 px-5 py-2 rounded-full bg-[#651728] text-[#FCFAF7] text-xs uppercase tracking-[0.16em] font-medium">
             Total Charity Fund Collected: ₹{charityTotal.toLocaleString('en-IN')}
           </span>
+          {lastCollectedAmount > 0 && (
+            <span className="inline-flex items-center gap-2 px-5 py-2 rounded-full border border-[#651728]/35 bg-[#FCFAF7] text-[#651728] text-xs uppercase tracking-[0.16em] font-medium">
+              Last Time Collected: ₹{lastCollectedAmount.toLocaleString('en-IN')}
+            </span>
+          )}
         </div>
       </div>
 

@@ -23,6 +23,7 @@ const INITIAL_FORM = {
   images: [],
   colorVariants: [],
   name: '',
+  sku: '',
   categoryId: '',
   regularPrice: '',
   sellingUnit: 'meter',
@@ -286,6 +287,8 @@ export default function ProductsPage() {
       ? p.colorVariants.map((cv) => ({
           name: cv.name || '',
           hex: cv.hex || '#651728',
+          sku: cv.sku || '',
+          price: cv.price !== null && cv.price !== undefined ? String(cv.price) : '',
           images: normalizeImgList(cv.images),
         }))
       : [];
@@ -296,6 +299,8 @@ export default function ProductsPage() {
           {
             name: p.color,
             hex: p.colorHex || '#651728',
+            sku: '',
+            price: '',
             images: normalizedMainImages,
           },
         ];
@@ -307,6 +312,7 @@ export default function ProductsPage() {
       images: normalizedMainImages,
       colorVariants: normalizedColorVariants,
       name: p.name || '',
+      sku: p.sku || '',
       categoryId: selectedCategoryId,
       regularPrice: p.regularPrice ?? '',
       sellingUnit: p.sellingUnit || 'meter',
@@ -409,11 +415,23 @@ export default function ProductsPage() {
       return setFormError('Please enter a Color Name for each color variant that has photos.');
     }
 
+    const invalidVariantPrice = (form.colorVariants || []).some(
+      (cv) => cv.price !== '' && cv.price !== null && cv.price !== undefined && (isNaN(Number(cv.price)) || Number(cv.price) < 0)
+    );
+    if (invalidVariantPrice) {
+      return setFormError('Color variant price cannot be negative.');
+    }
+
     const sanitizedColorVariants = (form.colorVariants || [])
       .filter((cv) => (cv.name || '').trim().length > 0)
       .map((cv) => ({
         name: cv.name.trim(),
         hex: (cv.hex || '#F4EFE6').trim(),
+        sku: (cv.sku || '').trim().toUpperCase(),
+        price:
+          cv.price !== '' && cv.price !== null && cv.price !== undefined
+            ? Number(cv.price)
+            : null,
         images: (cv.images || [])
           .filter((img) => img?.url && !img.url.startsWith('blob:'))
           .map((img, i) => ({
@@ -436,6 +454,7 @@ export default function ProductsPage() {
         ? { color: sanitizedColorVariants[0].name, colorHex: sanitizedColorVariants[0].hex }
         : {}),
       name: form.name.trim(),
+      ...(form.sku.trim() ? { sku: form.sku.trim().toUpperCase() } : {}),
       mainCategory,
       subcategory,
       regularPrice: priceNum,
@@ -824,8 +843,8 @@ export default function ProductsPage() {
                 </div>
               </div>
 
-              {/* 4. Regular Price & 5. Selling Unit */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              {/* 4. Regular Price, Selling Unit & Custom SKU */}
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                 <div>
                   <label className="block uppercase tracking-[0.14em] mb-1">
                     Regular Price (₹) <span className="text-[#AD9065]">*</span>
@@ -858,6 +877,18 @@ export default function ProductsPage() {
                     <option value="kilogram">Kilogram</option>
                     <option value="other">Other</option>
                   </select>
+                </div>
+                <div>
+                  <label className="block uppercase tracking-[0.14em] mb-1">
+                    Product No. / SKU
+                  </label>
+                  <input
+                    type="text"
+                    placeholder="Auto if empty (e.g. UA-SILK-01)"
+                    value={form.sku}
+                    onChange={(e) => setForm({ ...form, sku: e.target.value.toUpperCase() })}
+                    className="w-full px-3 py-2.5 border border-[#282521]/20 uppercase font-mono focus:outline-none focus:border-[#AD9065]"
+                  />
                 </div>
               </div>
 
@@ -940,7 +971,7 @@ export default function ProductsPage() {
                         ...prev,
                         colorVariants: [
                           ...(prev.colorVariants || []),
-                          { name: '', hex: '#651728', images: [] },
+                          { name: '', hex: '#651728', sku: '', price: '', images: [] },
                         ],
                       }))
                     }
@@ -968,7 +999,36 @@ export default function ProductsPage() {
                             return { ...prev, colorVariants: next };
                           });
                         }}
-                        className="flex-1 min-w-[160px] px-3 py-2 border border-[#282521]/20 focus:outline-none focus:border-[#AD9065]"
+                        className="flex-1 min-w-[140px] px-3 py-2 border border-[#282521]/20 focus:outline-none focus:border-[#AD9065]"
+                      />
+                      <input
+                        placeholder="Color SKU (Optional)"
+                        value={cv.sku || ''}
+                        onChange={(e) => {
+                          const val = e.target.value.toUpperCase();
+                          setForm((prev) => {
+                            const next = [...(prev.colorVariants || [])];
+                            next[vIdx] = { ...next[vIdx], sku: val };
+                            return { ...prev, colorVariants: next };
+                          });
+                        }}
+                        className="w-[150px] px-3 py-2 border border-[#282521]/20 uppercase font-mono text-[11px] focus:outline-none focus:border-[#AD9065]"
+                      />
+                      <input
+                        type="number"
+                        min="0"
+                        step="0.01"
+                        placeholder="Price ₹ (Optional)"
+                        value={cv.price ?? ''}
+                        onChange={(e) => {
+                          const val = e.target.value;
+                          setForm((prev) => {
+                            const next = [...(prev.colorVariants || [])];
+                            next[vIdx] = { ...next[vIdx], price: val };
+                            return { ...prev, colorVariants: next };
+                          });
+                        }}
+                        className="w-[130px] px-3 py-2 border border-[#282521]/20 text-[11px] focus:outline-none focus:border-[#AD9065]"
                       />
                       <label className="flex items-center gap-2 text-[11px] text-[#282521]/75">
                         <span>Shade</span>

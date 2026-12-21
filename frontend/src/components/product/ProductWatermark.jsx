@@ -1,11 +1,11 @@
 /**
  * Non-destructive brand logo watermark overlay centered on product images across mobile and desktop.
  */
-export default function ProductWatermark({ subtle = false }) {
+export default function ProductWatermark({ subtle = false, className = '' }) {
   return (
     <div
       aria-hidden="true"
-      className="pointer-events-none select-none absolute inset-0 flex items-center justify-center overflow-hidden z-[5] px-2 sm:px-4"
+      className={`pointer-events-none select-none absolute inset-0 flex items-center justify-center overflow-hidden z-[5] px-2 sm:px-4 ${className}`}
     >
       <div
         className={`flex items-center justify-center gap-1.5 sm:gap-3 ${

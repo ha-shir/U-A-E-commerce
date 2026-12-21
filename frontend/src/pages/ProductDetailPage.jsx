@@ -1,13 +1,13 @@
 import { useState, useEffect, useRef } from 'react';
 import { useParams, Link, useNavigate, useLocation } from 'react-router-dom';
-import { Minus, Plus, Heart, Maximize2, MessageCircle, Check, ChevronLeft, ChevronRight, ZoomIn, ZoomOut, RotateCcw, X } from 'lucide-react';
+import { Minus, Plus, Heart, Maximize2, MessageCircle, Check, ChevronLeft, ChevronRight, ZoomIn, ZoomOut, RotateCcw, X, Share2, Copy } from 'lucide-react';
 import { siteConfig } from '../data/siteConfig';
 import { useStore } from '../context/StoreContext';
 import { cachedApiRequest, getCachedData } from '../services/api';
 import ProductCard from '../components/product/ProductCard';
 import ProductWatermark from '../components/product/ProductWatermark';
 import { usePageMeta } from '../hooks/usePageMeta';
-import { buildProductPreviewWhatsAppMessage, getWhatsAppNumber } from '../utils/whatsappPayment';
+import { buildProductPreviewWhatsAppMessage, getProductShareUrl, getWhatsAppNumber } from '../utils/whatsappPayment';
 
 function mapApiProduct(p) {
   const mappedImages = (p.images || [])
@@ -26,12 +26,14 @@ function mapApiProduct(p) {
     colors:
       Array.isArray(p.colorVariants) && p.colorVariants.length > 0
         ? p.colorVariants.map((cv) => ({
-            name: cv.name,
-            hex: cv.hex || '#F4EFE6',
-            images: (cv.images || [])
-              .map((img) => (typeof img === 'string' ? img : img?.url))
-              .filter(Boolean),
-          }))
+          name: cv.name,
+          hex: cv.hex || '#F4EFE6',
+          sku: cv.sku || '',
+          price: cv.price !== null && cv.price !== undefined ? Number(cv.price) : null,
+          images: (cv.images || [])
+            .map((img) => (typeof img === 'string' ? img : img?.url))
+            .filter(Boolean),
+        }))
         : p.colors?.length
           ? p.colors
           : p.color
@@ -65,7 +67,7 @@ export default function ProductDetailPage() {
               setRelated(rel.products.filter((item) => (item._id || item.id) !== mapped.id).slice(0, 4));
             }
           })
-          .catch(() => {});
+          .catch(() => { });
       }
       return () => {
         active = false;
@@ -90,7 +92,7 @@ export default function ProductDetailPage() {
                   );
                 }
               })
-              .catch(() => {});
+              .catch(() => { });
           }
         }
       })
@@ -115,15 +117,29 @@ export default function ProductDetailPage() {
   const [lightboxZoom, setLightboxZoom] = useState(1);
   const [lightboxOrigin, setLightboxOrigin] = useState({ x: 50, y: 50 });
   const [addedFeedback, setAddedFeedback] = useState(false);
+  const [isShareOpen, setIsShareOpen] = useState(false);
+  const [copiedLink, setCopiedLink] = useState(false);
   const galleryTouchStartX = useRef(null);
+  const shareMenuRef = useRef(null);
+
+  useEffect(() => {
+    if (!isShareOpen) return;
+    const handleOutsideClick = (e) => {
+      if (shareMenuRef.current && !shareMenuRef.current.contains(e.target)) {
+        setIsShareOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', handleOutsideClick);
+    return () => document.removeEventListener('mousedown', handleOutsideClick);
+  }, [isShareOpen]);
 
   useEffect(() => {
     if (product) {
       const requestedColor = new URLSearchParams(location.search).get('color');
       const matched = requestedColor
         ? (product.colors || []).find(
-            (c) => (c.name || '').toLowerCase() === requestedColor.trim().toLowerCase()
-          )
+          (c) => (c.name || '').toLowerCase() === requestedColor.trim().toLowerCase()
+        )
         : null;
       setActiveImageIdx(0);
       setSelectedColor(matched || product.colors?.[0] || null);
@@ -199,7 +215,16 @@ export default function ProductDetailPage() {
   const wishlisted = isInWishlist(product.id);
   const step = product.qtyStep || 1;
   const min = product.minOrderQty || 1;
-  const totalPrice = product.price * quantity;
+  const activePrice =
+    selectedColor?.price !== null && selectedColor?.price !== undefined && !isNaN(selectedColor.price)
+      ? Number(selectedColor.price)
+      : product.price;
+  const activeSku = (selectedColor?.sku || '').trim() || product.sku || '';
+  const effectiveProduct =
+    activePrice !== product.price || activeSku !== product.sku
+      ? { ...product, price: activePrice, sku: activeSku }
+      : product;
+  const totalPrice = activePrice * quantity;
 
   const handleQuantityInput = (e) => {
     const val = parseFloat(e.target.value);
@@ -211,15 +236,39 @@ export default function ProductDetailPage() {
   const waNumber = getWhatsAppNumber(liveSettings, siteConfig.whatsapp.number);
   const whatsappUrl = `https://wa.me/${waNumber}?text=${encodeURIComponent(
     buildProductPreviewWhatsAppMessage({
-      product,
+      product: effectiveProduct,
       quantity,
       unitLabel: getUnitLabel(product.sellingUnit, quantity),
-      unitPriceFormatted: formatPrice(product.price),
+      unitPriceFormatted: formatPrice(activePrice),
       lineTotalFormatted: formatPrice(totalPrice),
       colorName: selectedColor?.name || product.color || 'Standard',
       colorHex: selectedColor?.hex || product.colorHex || '',
     })
   )}`;
+
+  const shareColorName = selectedColor?.name || product.color || 'Standard';
+  const shareUrl = getProductShareUrl(product, shareColorName);
+  const shareTitle = `${product.name} (${shareColorName}) — ${formatPrice(activePrice)} / ${product.sellingUnit || 'meter'
+    }`;
+  const shareText = `Check out ${product.name} (${shareColorName}) — ${formatPrice(
+    activePrice
+  )} / ${product.sellingUnit || 'meter'} at U & A Creations:\n${shareUrl}`;
+
+  const handleShareClick = async () => {
+    if (typeof navigator !== 'undefined' && navigator.share) {
+      try {
+        await navigator.share({
+          title: shareTitle,
+          text: shareTitle,
+          url: shareUrl,
+        });
+        return;
+      } catch (err) {
+        if (err?.name === 'AbortError') return;
+      }
+    }
+    setIsShareOpen((prev) => !prev);
+  };
 
   const handleAddToBag = () => {
     addToBag(product, quantity, selectedColor);
@@ -229,7 +278,7 @@ export default function ProductDetailPage() {
 
   const handleBuyNow = () => {
     const buyNowItem = {
-      product,
+      product: effectiveProduct,
       quantity,
       color: selectedColor || {
         name: product.color || 'Standard',
@@ -305,7 +354,7 @@ export default function ProductDetailPage() {
               alt={product.name}
               className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-[1.02]"
             />
-            <ProductWatermark />
+            <ProductWatermark className="md:translate-y-[256px]" />
             {galleryImages.length > 1 && (
               <>
                 <button
@@ -334,9 +383,8 @@ export default function ProductDetailPage() {
                   {galleryImages.map((_, idx) => (
                     <span
                       key={idx}
-                      className={`h-1.5 rounded-full transition-all ${
-                        activeImageIdx === idx ? 'w-4 bg-[#282521]' : 'w-1.5 bg-[#282521]/35'
-                      }`}
+                      className={`h-1.5 rounded-full transition-all ${activeImageIdx === idx ? 'w-4 bg-[#282521]' : 'w-1.5 bg-[#282521]/35'
+                        }`}
                     />
                   ))}
                 </div>
@@ -355,9 +403,8 @@ export default function ProductDetailPage() {
                   key={idx}
                   type="button"
                   onClick={() => setActiveImageIdx(idx)}
-                  className={`aspect-[3/4] overflow-hidden border transition-colors ${
-                    activeImageIdx === idx ? 'border-[#282521]' : 'border-transparent opacity-65 hover:opacity-100'
-                  }`}
+                  className={`aspect-[3/4] overflow-hidden border transition-colors ${activeImageIdx === idx ? 'border-[#282521]' : 'border-transparent opacity-65 hover:opacity-100'
+                    }`}
                 >
                   <img src={img} alt={`${product.name} view ${idx + 1}`} className="w-full h-full object-cover" />
                 </button>
@@ -384,11 +431,10 @@ export default function ProductDetailPage() {
                         setSelectedColor(c);
                         setActiveImageIdx(0);
                       }}
-                      className={`shrink-0 w-16 sm:w-[72px] p-1 border text-center transition-all cursor-pointer bg-[#FCFAF7] ${
-                        isSelected
+                      className={`shrink-0 w-16 sm:w-[72px] p-1 border text-center transition-all cursor-pointer bg-[#FCFAF7] ${isSelected
                           ? 'border-[#651728] ring-1 ring-[#651728] bg-[#FDF9F4]'
                           : 'border-[#282521]/18 hover:border-[#282521]/45'
-                      }`}
+                        }`}
                     >
                       <div className="w-full aspect-[4/5] overflow-hidden bg-[#E4D7C5]/35 mb-1">
                         {thumb ? (
@@ -418,10 +464,10 @@ export default function ProductDetailPage() {
             </div>
           )}
 
-          {product.sku && (
+          {activeSku && (
             <div className="pt-2 flex items-center justify-between text-[11px] uppercase tracking-[0.16em] text-[#282521]/65">
               <span>Product Code (SKU)</span>
-              <span className="font-mono font-semibold text-[#282521]">{product.sku}</span>
+              <span className="font-mono font-semibold text-[#282521]">{activeSku}</span>
             </div>
           )}
         </div>
@@ -434,9 +480,8 @@ export default function ProductDetailPage() {
                 {categoryObj?.name}
               </p>
               <span
-                className={`text-[11px] uppercase tracking-[0.14em] flex items-center gap-1.5 ${
-                  product.inStock ? 'text-[#282521]/75' : 'text-[#282521]/45'
-                }`}
+                className={`text-[11px] uppercase tracking-[0.14em] flex items-center gap-1.5 ${product.inStock ? 'text-[#282521]/75' : 'text-[#282521]/45'
+                  }`}
               >
                 {product.inStock ? (
                   <>
@@ -454,7 +499,7 @@ export default function ProductDetailPage() {
             </h1>
 
             <p className="text-xl sm:text-2xl text-[#282521] font-light">
-              {formatPrice(product.price)}{' '}
+              {formatPrice(activePrice)}{' '}
               <span className="text-xs uppercase tracking-[0.14em] text-[#282521]/60">
                 / {product.sellingUnit}
               </span>
@@ -482,11 +527,10 @@ export default function ProductDetailPage() {
                         setActiveImageIdx(0);
                       }}
                       aria-label={`Select ${c.name}`}
-                      className={`flex items-center gap-2 p-1 pr-2.5 border transition-all cursor-pointer ${
-                        isSelected
+                      className={`flex items-center gap-2 p-1 pr-2.5 border transition-all cursor-pointer ${isSelected
                           ? 'border-[#651728] bg-[#FDF9F4] ring-1 ring-[#651728]'
                           : 'border-[#282521]/20 hover:border-[#282521]/50'
-                      }`}
+                        }`}
                     >
                       <img
                         src={thumb}
@@ -509,11 +553,10 @@ export default function ProductDetailPage() {
                         setSelectedColor(c);
                         setActiveImageIdx(0);
                       }}
-                      className={`w-7 h-7 rounded-full border transition-all cursor-pointer ${
-                        isSelected
+                      className={`w-7 h-7 rounded-full border transition-all cursor-pointer ${isSelected
                           ? 'border-[#282521] ring-1 ring-[#AD9065] ring-offset-2 ring-offset-[#F8F5EF]'
                           : 'border-[#282521]/25'
-                      }`}
+                        }`}
                       style={{ backgroundColor: c.hex }}
                       aria-label={`Select ${c.name}`}
                     />
@@ -595,11 +638,71 @@ export default function ProductDetailPage() {
                 className="px-5 border border-[#282521]/25 flex items-center justify-center hover:border-[#AD9065] transition-colors"
               >
                 <Heart
-                  className={`w-4 h-4 stroke-[1.5] ${
-                    wishlisted ? 'fill-[#AD9065] text-[#AD9065]' : 'text-[#282521]'
-                  }`}
+                  className={`w-4 h-4 stroke-[1.5] ${wishlisted ? 'fill-[#AD9065] text-[#AD9065]' : 'text-[#282521]'
+                    }`}
                 />
               </button>
+              <div ref={shareMenuRef} className="relative flex">
+                <button
+                  type="button"
+                  onClick={handleShareClick}
+                  title="Share product with friends"
+                  aria-label={`Share ${product.name}`}
+                  className="px-5 border border-[#282521]/25 flex items-center justify-center text-[#282521] hover:border-[#651728] hover:text-[#651728] transition-colors cursor-pointer"
+                >
+                  <Share2 className="w-4 h-4 stroke-[1.5]" />
+                </button>
+                {isShareOpen && (
+                  <div className="absolute right-0 top-full mt-2 z-30 w-48 bg-[#FCFAF7] border border-[#282521]/18 shadow-[0_10px_28px_rgba(40,37,33,0.14)] p-1.5 text-[11px]">
+                    <a
+                      href={`https://wa.me/?text=${encodeURIComponent(shareText)}`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      onClick={() => setIsShareOpen(false)}
+                      className="flex items-center gap-2 px-2.5 py-2 text-[#282521] hover:bg-[#F5EFE6] transition-colors"
+                    >
+                      <MessageCircle className="w-3.5 h-3.5 text-emerald-700" />
+                      <span>Share on WhatsApp</span>
+                    </a>
+                    <a
+                      href={`https://t.me/share/url?url=${encodeURIComponent(
+                        shareUrl
+                      )}&text=${encodeURIComponent(shareTitle)}`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      onClick={() => setIsShareOpen(false)}
+                      className="flex items-center gap-2 px-2.5 py-2 text-[#282521] hover:bg-[#F5EFE6] transition-colors"
+                    >
+                      <Share2 className="w-3.5 h-3.5 text-sky-700" />
+                      <span>Share on Telegram</span>
+                    </a>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        navigator.clipboard?.writeText(shareUrl).catch(() => { });
+                        setCopiedLink(true);
+                        setTimeout(() => {
+                          setCopiedLink(false);
+                          setIsShareOpen(false);
+                        }, 1100);
+                      }}
+                      className="w-full flex items-center gap-2 px-2.5 py-2 text-left text-[#282521] hover:bg-[#F5EFE6] transition-colors cursor-pointer"
+                    >
+                      {copiedLink ? (
+                        <>
+                          <Check className="w-3.5 h-3.5 text-emerald-700" />
+                          <span>Link Copied!</span>
+                        </>
+                      ) : (
+                        <>
+                          <Copy className="w-3.5 h-3.5 text-[#282521]/70" />
+                          <span>Copy Product Link</span>
+                        </>
+                      )}
+                    </button>
+                  </div>
+                )}
+              </div>
             </div>
 
             <button
@@ -666,34 +769,33 @@ export default function ProductDetailPage() {
               Quick Links
             </p>
             <div className="divide-y divide-[#282521]/10 border-y border-[#282521]/10">
-
               <div>
                 <Link
-                  to="/privacy-policy"
+                  to="/return-policy"
                   className="w-full py-3.5 flex items-center justify-between text-left text-xs sm:text-sm font-medium text-[#282521] hover:text-[#651728] transition-colors"
                 >
-                  <span>Privacy Policy</span>
+                  <span>Refund and Return Policy</span>
                   <ChevronRight className="w-4 h-4 stroke-[1.6] text-[#282521]/60" />
                 </Link>
               </div>
 
               <div>
                 <Link
-                  to="/terms-of-service"
+                  to="/shipping-policy"
                   className="w-full py-3.5 flex items-center justify-between text-left text-xs sm:text-sm font-medium text-[#282521] hover:text-[#651728] transition-colors"
                 >
-                  <span>Terms of Service</span>
+                  <span>Shipping Policy</span>
                   <ChevronRight className="w-4 h-4 stroke-[1.6] text-[#282521]/60" />
                 </Link>
               </div>
 
               <div>
                 <Link
-                  to="/charity"
-                  className="w-full py-3.5 flex items-center justify-between text-left text-xs sm:text-sm font-medium text-[#651728] hover:text-[#48101D] transition-colors"
+                  to="/contact"
+                  className="w-full py-3.5 flex items-center justify-between text-left text-xs sm:text-sm font-medium text-[#282521] hover:text-[#651728] transition-colors"
                 >
-                  <span>Your Order, Their Smile (₹10 Charity)</span>
-                  <ChevronRight className="w-4 h-4 stroke-[1.6] text-[#651728]/70" />
+                  <span>Customer Support</span>
+                  <ChevronRight className="w-4 h-4 stroke-[1.6] text-[#282521]/60" />
                 </Link>
               </div>
             </div>
@@ -859,9 +961,8 @@ export default function ProductDetailPage() {
                 );
                 setLightboxOrigin({ x, y });
               }}
-              className={`relative max-h-full max-w-full flex items-center justify-center overflow-hidden ${
-                lightboxZoom > 1 ? 'cursor-zoom-out' : 'cursor-zoom-in'
-              }`}
+              className={`relative max-h-full max-w-full flex items-center justify-center overflow-hidden ${lightboxZoom > 1 ? 'cursor-zoom-out' : 'cursor-zoom-in'
+                }`}
             >
               <img
                 src={galleryImages[activeImageIdx] || galleryImages[0]}
@@ -872,7 +973,7 @@ export default function ProductDetailPage() {
                 }}
                 className="max-h-[75vh] sm:max-h-[80vh] max-w-full w-auto object-contain select-none transition-transform duration-200 ease-out"
               />
-              <ProductWatermark />
+              <ProductWatermark className="md:translate-y-[256px]" />
             </div>
 
             {galleryImages.length > 1 && (
@@ -910,11 +1011,10 @@ export default function ProductDetailPage() {
                   key={idx}
                   type="button"
                   onClick={() => setActiveImageIdx(idx)}
-                  className={`w-14 h-16 shrink-0 overflow-hidden border-2 transition-all ${
-                    activeImageIdx === idx
+                  className={`w-14 h-16 shrink-0 overflow-hidden border-2 transition-all ${activeImageIdx === idx
                       ? 'border-[#FCFAF7] opacity-100 scale-105'
                       : 'border-transparent opacity-50 hover:opacity-85'
-                  }`}
+                    }`}
                 >
                   <img src={img} alt="" className="w-full h-full object-cover" />
                 </button>

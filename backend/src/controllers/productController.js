@@ -36,6 +36,16 @@ export function formatProductDto(doc, variants = []) {
     quantityIncrement: fromScaledQty(obj.incrementScaled),
     lowStockThreshold: fromScaledQty(obj.lowStockThresholdScaled),
     inStock: availableQty > 0,
+    colorVariants: Array.isArray(obj.colorVariants)
+      ? obj.colorVariants.map((cv) => ({
+          ...cv,
+          sku: cv.sku || '',
+          price:
+            cv.priceMinor !== null && cv.priceMinor !== undefined
+              ? fromMinorUnits(cv.priceMinor)
+              : null,
+        }))
+      : [],
     variants: variants.map((v) => {
       const vo = v.toObject ? v.toObject() : v;
       const vAvail = Math.max(0, fromScaledQty(vo.stockScaled - vo.reservedScaled));
@@ -206,16 +216,34 @@ export const createProduct = asyncHandler(async (req, res) => {
     .slice(-4)}`;
   const incrementValue = b.quantityIncrement ?? defaultIncrementForUnit(b.sellingUnit);
 
+  const sanitizedColorVariants = Array.isArray(b.colorVariants)
+    ? b.colorVariants.map((cv) => {
+        const hasCustomPrice =
+          cv.price !== '' && cv.price !== null && cv.price !== undefined && !isNaN(Number(cv.price));
+        return {
+          name: (cv.name || '').trim(),
+          hex: (cv.hex || '#F4EFE6').trim(),
+          sku: (cv.sku || '').trim().toUpperCase(),
+          priceMinor: hasCustomPrice
+            ? toMinorUnits(Number(cv.price))
+            : cv.priceMinor !== null && cv.priceMinor !== undefined
+              ? Number(cv.priceMinor)
+              : null,
+          images: Array.isArray(cv.images) ? cv.images : [],
+        };
+      })
+    : [];
+
   const product = await Product.create({
     name: b.name,
     slug,
-    sku: (b.sku || autoSku).toUpperCase(),
+    sku: (b.sku?.trim() || autoSku).toUpperCase(),
     mainCategory: b.mainCategory,
     subcategory: b.subcategory || null,
     shortDescription: b.shortDescription,
     description: b.description,
     images: b.images || [],
-    colorVariants: b.colorVariants || [],
+    colorVariants: sanitizedColorVariants,
     regularPriceMinor: toMinorUnits(b.regularPrice),
     salePriceMinor: b.salePrice !== null && b.salePrice !== undefined ? toMinorUnits(b.salePrice) : null,
     sellingUnit: b.sellingUnit,
@@ -285,14 +313,31 @@ export const updateProduct = asyncHandler(async (req, res) => {
     'seoTitle',
     'seoDescription',
     'images',
-    'colorVariants',
   ];
   directFields.forEach((f) => {
     if (b[f] !== undefined) updates[f] = b[f];
   });
 
+  if (Array.isArray(b.colorVariants)) {
+    updates.colorVariants = b.colorVariants.map((cv) => {
+      const hasCustomPrice =
+        cv.price !== '' && cv.price !== null && cv.price !== undefined && !isNaN(Number(cv.price));
+      return {
+        name: (cv.name || '').trim(),
+        hex: (cv.hex || '#F4EFE6').trim(),
+        sku: (cv.sku || '').trim().toUpperCase(),
+        priceMinor: hasCustomPrice
+          ? toMinorUnits(Number(cv.price))
+          : cv.priceMinor !== null && cv.priceMinor !== undefined
+            ? Number(cv.priceMinor)
+            : null,
+        images: Array.isArray(cv.images) ? cv.images : [],
+      };
+    });
+  }
+
   if (b.slug) updates.slug = slugify(b.slug);
-  if (b.sku) updates.sku = b.sku.toUpperCase();
+  if (b.sku && b.sku.trim()) updates.sku = b.sku.trim().toUpperCase();
   if (b.regularPrice !== undefined) updates.regularPriceMinor = toMinorUnits(b.regularPrice);
   if (b.salePrice !== undefined) {
     updates.salePriceMinor = b.salePrice !== null ? toMinorUnits(b.salePrice) : null;

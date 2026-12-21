@@ -14,6 +14,8 @@ const colorVariantSchema = new mongoose.Schema(
   {
     name: { type: String, required: true, trim: true },
     hex: { type: String, default: '#F4EFE6', trim: true },
+    sku: { type: String, default: '', uppercase: true, trim: true },
+    priceMinor: { type: Number, default: null, min: 0 },
     images: { type: [productImageSchema], default: [] },
   },
   { _id: true }

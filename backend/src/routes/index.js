@@ -50,6 +50,7 @@ import {
   getOrderByNumber,
   listAdminOrders,
   updateOrderStatus,
+  updateAdminOrderItems,
   cancelMyOrder,
   restockReturnedOrder,
 } from '../controllers/orderController.js';
@@ -84,6 +85,8 @@ import {
   getPublicSettings,
   updateSettings,
   getCharityStats,
+  clearCharityFund,
+  updateLastCharityCollected,
   listShippingZones,
   upsertShippingZone,
   deleteShippingZone,
@@ -109,6 +112,7 @@ import {
   listWhatsappEnquiries,
   updateWhatsappEnquiryStatus,
   markWhatsappEnquiryRead,
+  updateWhatsappEnquiryItems,
 } from '../controllers/enquiryController.js';
 import { requireAuth, optionalAuth, requireAdmin, requireRole } from '../middleware/auth.js';
 import { authRateLimiter } from '../middleware/rateLimiters.js';
@@ -213,6 +217,7 @@ router.get('/orders/:orderNumber', optionalAuth, getOrderByNumber);
 router.post('/orders/:id/cancel', requireAuth, cancelMyOrder);
 router.get('/admin/orders', requireAuth, requireAdmin, listAdminOrders);
 router.patch('/admin/orders/:id/status', requireAuth, requireAdmin, updateOrderStatus);
+router.patch('/admin/orders/:id/items', requireAuth, requireAdmin, updateAdminOrderItems);
 router.post('/admin/orders/:id/restock', requireAuth, requireAdmin, restockReturnedOrder);
 
 // --- Payments, Refunds & Webhooks ---
@@ -259,6 +264,8 @@ router.patch('/admin/reviews/:id', requireAuth, requireAdmin, moderateReview);
 router.get('/settings', getPublicSettings);
 router.put('/settings', requireAuth, requireAdmin, updateSettings);
 router.get('/charity/stats', getCharityStats);
+router.post('/admin/charity/clear', requireAuth, requireAdmin, clearCharityFund);
+router.put('/admin/charity/last-collected', requireAuth, requireAdmin, updateLastCharityCollected);
 
 // --- Analytics & Reports ---
 router.get('/admin/analytics', requireAuth, requireAdmin, getDashboardAnalytics);
@@ -277,5 +284,6 @@ router.get('/enquiries/my', requireAuth, getMyWhatsappEnquiries);
 router.get('/admin/enquiries', requireAuth, requireAdmin, listWhatsappEnquiries);
 router.patch('/admin/enquiries/:id/status', requireAuth, requireAdmin, updateWhatsappEnquiryStatus);
 router.patch('/admin/enquiries/:id/read', requireAuth, requireAdmin, markWhatsappEnquiryRead);
+router.patch('/admin/enquiries/:id/items', requireAuth, requireAdmin, updateWhatsappEnquiryItems);
 
 export default router;

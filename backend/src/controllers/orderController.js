@@ -107,8 +107,25 @@ export const createOrder = asyncHandler(async (req, res) => {
           ? product.salePriceMinor
           : product.regularPriceMinor;
       let sku = product.sku;
-      let variantLabel = product.color || '';
+      let variantLabel = reqItem.selectedColor || product.color || '';
       let imageUrl = product.images?.[0]?.url || '';
+
+      if (reqItem.selectedColor && Array.isArray(product.colorVariants)) {
+        const matchedColor = product.colorVariants.find(
+          (cv) => (cv.name || '').trim().toLowerCase() === String(reqItem.selectedColor).trim().toLowerCase()
+        );
+        if (matchedColor) {
+          if (matchedColor.priceMinor !== null && matchedColor.priceMinor !== undefined) {
+            unitPriceMinor = matchedColor.priceMinor;
+          }
+          if (matchedColor.sku) {
+            sku = matchedColor.sku;
+          }
+          if (matchedColor.images?.[0]?.url) {
+            imageUrl = matchedColor.images[0].url;
+          }
+        }
+      }
 
       if (reqItem.variantId) {
         const variant = await ProductVariant.findOne({
@@ -439,14 +456,102 @@ export const listAdminOrders = asyncHandler(async (req, res) => {
   ]);
 
   return sendSuccess(res, {
-    orders: orders.map((o) => ({
-      ...o.toObject(),
-      total: fromMinorUnits(o.totalMinor),
-    })),
+    orders: orders.map((o) => {
+      const obj = o.toObject();
+      return {
+        ...obj,
+        total: fromMinorUnits(obj.totalMinor),
+        subtotal: fromMinorUnits(obj.subtotalMinor),
+        discount: fromMinorUnits(obj.discountMinor || 0),
+        shipping: fromMinorUnits(obj.shippingMinor || 0),
+        items: (obj.items || []).map((it) => ({
+          ...it,
+          quantity: fromScaledQty(it.quantityScaled),
+          unitPrice: fromMinorUnits(it.unitPriceMinor),
+          lineTotal: fromMinorUnits(it.lineTotalMinor),
+          unit: it.sellingUnit || 'piece',
+        })),
+      };
+    }),
     total,
     page: pageNum,
     totalPages: Math.ceil(total / limitNum),
   });
+});
+
+export const updateAdminOrderItems = asyncHandler(async (req, res) => {
+  const { id } = req.params;
+  const incomingItems = Array.isArray(req.body?.items) ? req.body.items : [];
+  if (incomingItems.length === 0) {
+    throw new ApiError(
+      400,
+      'Order must contain at least one item. Set status to Cancelled if all items are unavailable.',
+      'VALIDATION_ERROR'
+    );
+  }
+
+  const order = await Order.findById(id);
+  if (!order) throw new ApiError(404, 'Order not found', 'NOT_FOUND');
+
+  let subtotalMinor = 0;
+  const nextItems = incomingItems.map((it) => {
+    const qty = Number(it.quantity);
+    const unitPrice = Number(it.unitPrice);
+    if (!it.productName?.trim() || !Number.isFinite(qty) || qty <= 0 || !Number.isFinite(unitPrice) || unitPrice < 0) {
+      throw new ApiError(400, 'Each order item needs a valid name, quantity (> 0), and price.', 'VALIDATION_ERROR');
+    }
+    const unitPriceMinor = toMinorUnits(unitPrice);
+    const lineTotalMinor = calculateLineTotalMinor(unitPriceMinor, qty);
+    subtotalMinor += lineTotalMinor;
+    return {
+      product: it.productId || it.product || undefined,
+      variant: it.variant || null,
+      productName: it.productName.trim(),
+      productSlug: it.productSlug || '',
+      sku: (it.sku || '').trim().toUpperCase(),
+      imageUrl: it.imageUrl || '',
+      variantLabel: (it.variantLabel || it.colorName || '').trim(),
+      sellingUnit: it.sellingUnit || it.unit || 'meter',
+      quantityScaled: toScaledQty(qty),
+      unitPriceMinor,
+      lineTotalMinor,
+    };
+  });
+
+  order.items = nextItems;
+  order.subtotalMinor = subtotalMinor;
+  order.totalMinor = Math.max(
+    0,
+    subtotalMinor - (order.discountMinor || 0) + (order.shippingMinor || 0) + (order.taxMinor || 0)
+  );
+  await order.save();
+
+  await recordAuditLog({
+    req,
+    action: 'UPDATE_ORDER_ITEMS',
+    resourceType: 'Order',
+    resourceId: order._id,
+    summary: `Updated items for order ${order.orderNumber} (${nextItems.length} items)`,
+  });
+
+  const obj = order.toObject();
+  return sendSuccess(
+    res,
+    {
+      order: {
+        ...obj,
+        total: fromMinorUnits(obj.totalMinor),
+        items: (obj.items || []).map((it) => ({
+          ...it,
+          quantity: fromScaledQty(it.quantityScaled),
+          unitPrice: fromMinorUnits(it.unitPriceMinor),
+          lineTotal: fromMinorUnits(it.lineTotalMinor),
+          unit: it.sellingUnit || 'piece',
+        })),
+      },
+    },
+    'Order items updated'
+  );
 });
 
 export const updateOrderStatus = asyncHandler(async (req, res) => {
