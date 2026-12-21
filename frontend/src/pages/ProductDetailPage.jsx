@@ -798,6 +798,16 @@ export default function ProductDetailPage() {
                   <ChevronRight className="w-4 h-4 stroke-[1.6] text-[#282521]/60" />
                 </Link>
               </div>
+
+              <div>
+                <Link
+                  to="/charity"
+                  className="w-full py-3.5 flex items-center justify-between text-left text-xs sm:text-sm font-medium text-[#651728] hover:text-[#48101D] transition-colors"
+                >
+                  <span>Your Order, Their Smile (₹10 Charity)</span>
+                  <ChevronRight className="w-4 h-4 stroke-[1.6] text-[#651728]/70" />
+                </Link>
+              </div>
             </div>
           </div>
         </div>
