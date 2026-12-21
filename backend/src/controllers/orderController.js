@@ -8,10 +8,12 @@ import { CouponRedemption } from '../models/CouponRedemption.js';
 import { Settings } from '../models/Settings.js';
 import { ShippingZone } from '../models/ShippingZone.js';
 import { Payment } from '../models/Payment.js';
+import { WhatsappEnquiry } from '../models/WhatsappEnquiry.js';
 import { ApiError, asyncHandler, sendSuccess } from '../utils/apiResponse.js';
 import {
   toScaledQty,
   fromScaledQty,
+  toMinorUnits,
   fromMinorUnits,
   isValidIncrement,
   calculateLineTotalMinor,
@@ -657,4 +659,45 @@ export const restockReturnedOrder = asyncHandler(async (req, res) => {
   });
 
   return sendSuccess(res, { order }, 'Returned inventory restocked');
+});
+
+export const clearAllAdminOrders = asyncHandler(async (req, res) => {
+  const [orderResult, enquiryResult] = await Promise.all([
+    Order.deleteMany({}),
+    WhatsappEnquiry.deleteMany({}),
+  ]);
+  await syncCharityTotals();
+
+  await recordAuditLog({
+    req,
+    action: 'CLEAR_ALL_ORDERS',
+    resourceType: 'Order',
+    summary: `Cleared ${orderResult.deletedCount || 0} orders and ${enquiryResult.deletedCount || 0} WhatsApp enquiries`,
+  });
+
+  return sendSuccess(
+    res,
+    {
+      deletedOrders: orderResult.deletedCount || 0,
+      deletedEnquiries: enquiryResult.deletedCount || 0,
+    },
+    'All orders cleared'
+  );
+});
+
+export const deleteAdminOrder = asyncHandler(async (req, res) => {
+  const order = await Order.findByIdAndDelete(req.params.id);
+  if (!order) throw new ApiError(404, 'Order not found', 'NOT_FOUND');
+
+  await syncCharityTotals();
+
+  await recordAuditLog({
+    req,
+    action: 'DELETE_ORDER',
+    resourceType: 'Order',
+    resourceId: order._id,
+    summary: `Deleted order ${order.orderNumber}`,
+  });
+
+  return sendSuccess(res, { id: order._id }, 'Order deleted');
 });

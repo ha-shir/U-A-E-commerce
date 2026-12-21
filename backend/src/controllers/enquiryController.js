@@ -233,3 +233,16 @@ export async function updateWhatsappEnquiryItems(req, res, next) {
     return next(err);
   }
 }
+
+export async function deleteWhatsappEnquiry(req, res, next) {
+  try {
+    const deleted = await WhatsappEnquiry.findByIdAndDelete(req.params.id);
+    if (!deleted) {
+      throw new ApiError(404, 'Enquiry not found', 'NOT_FOUND');
+    }
+    await syncCharityTotals();
+    return sendSuccess(res, { id: deleted._id }, 'Order deleted');
+  } catch (err) {
+    return next(err);
+  }
+}

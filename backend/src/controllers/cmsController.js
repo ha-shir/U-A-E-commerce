@@ -573,6 +573,20 @@ export const updateCustomerStatus = asyncHandler(async (req, res) => {
   return sendSuccess(res, { customer: user }, 'Customer status updated');
 });
 
+export const deleteCustomer = asyncHandler(async (req, res) => {
+  const { id } = req.params;
+  if (String(id).startsWith('wa-')) {
+    const phone = String(id).slice(3);
+    const result = await WhatsappEnquiry.deleteMany({ user: null, customerPhone: phone });
+    if (!result.deletedCount) throw new ApiError(404, 'Customer not found');
+    return sendSuccess(res, { id }, 'Customer removed');
+  }
+
+  const user = await User.findOneAndDelete({ _id: id, role: 'customer' });
+  if (!user) throw new ApiError(404, 'Customer not found');
+  return sendSuccess(res, { id: user._id }, 'Customer removed');
+});
+
 export const createStaffAccount = asyncHandler(async (req, res) => {
   const { name, email, password, role = 'staff', permissions = [] } = req.body;
   const passwordHash = await bcrypt.hash(password, 12);

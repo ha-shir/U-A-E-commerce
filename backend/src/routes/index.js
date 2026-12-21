@@ -51,6 +51,8 @@ import {
   listAdminOrders,
   updateOrderStatus,
   updateAdminOrderItems,
+  clearAllAdminOrders,
+  deleteAdminOrder,
   cancelMyOrder,
   restockReturnedOrder,
 } from '../controllers/orderController.js';
@@ -96,6 +98,7 @@ import {
   moderateReview,
   listCustomers,
   updateCustomerStatus,
+  deleteCustomer,
   createStaffAccount,
 } from '../controllers/cmsController.js';
 import { getDashboardAnalytics, exportOrdersCsv } from '../controllers/analyticsController.js';
@@ -113,6 +116,7 @@ import {
   updateWhatsappEnquiryStatus,
   markWhatsappEnquiryRead,
   updateWhatsappEnquiryItems,
+  deleteWhatsappEnquiry,
 } from '../controllers/enquiryController.js';
 import { requireAuth, optionalAuth, requireAdmin, requireRole } from '../middleware/auth.js';
 import { authRateLimiter } from '../middleware/rateLimiters.js';
@@ -168,6 +172,7 @@ router.delete('/auth/addresses/:addressId', requireAuth, deleteAddress);
 // --- Users (Admin) ---
 router.get('/users/customers', requireAuth, requireAdmin, listCustomers);
 router.patch('/users/customers/:id/status', requireAuth, requireAdmin, updateCustomerStatus);
+router.delete('/users/customers/:id', requireAuth, requireAdmin, deleteCustomer);
 router.post('/users/staff', requireAuth, requireRole('super_admin'), createStaffAccount);
 
 // --- Categories ---
@@ -216,6 +221,8 @@ router.get('/orders/my', requireAuth, getMyOrders);
 router.get('/orders/:orderNumber', optionalAuth, getOrderByNumber);
 router.post('/orders/:id/cancel', requireAuth, cancelMyOrder);
 router.get('/admin/orders', requireAuth, requireAdmin, listAdminOrders);
+router.delete('/admin/orders/clear-all', requireAuth, requireAdmin, clearAllAdminOrders);
+router.delete('/admin/orders/:id', requireAuth, requireAdmin, deleteAdminOrder);
 router.patch('/admin/orders/:id/status', requireAuth, requireAdmin, updateOrderStatus);
 router.patch('/admin/orders/:id/items', requireAuth, requireAdmin, updateAdminOrderItems);
 router.post('/admin/orders/:id/restock', requireAuth, requireAdmin, restockReturnedOrder);
@@ -285,5 +292,6 @@ router.get('/admin/enquiries', requireAuth, requireAdmin, listWhatsappEnquiries)
 router.patch('/admin/enquiries/:id/status', requireAuth, requireAdmin, updateWhatsappEnquiryStatus);
 router.patch('/admin/enquiries/:id/read', requireAuth, requireAdmin, markWhatsappEnquiryRead);
 router.patch('/admin/enquiries/:id/items', requireAuth, requireAdmin, updateWhatsappEnquiryItems);
+router.delete('/admin/enquiries/:id', requireAuth, requireAdmin, deleteWhatsappEnquiry);
 
 export default router;

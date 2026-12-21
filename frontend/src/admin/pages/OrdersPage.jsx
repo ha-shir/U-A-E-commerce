@@ -21,6 +21,8 @@ export default function OrdersPage() {
   const qc = useQueryClient();
   const { addToast } = useToast();
   const [statusFilter, setStatusFilter] = useState('');
+  const [confirmClearAllOpen, setConfirmClearAllOpen] = useState(false);
+  const [deletingOrder, setDeletingOrder] = useState(null);
   const [editingOrder, setEditingOrder] = useState(null);
   const [editItems, setEditItems] = useState([]);
   const [addProductSearch, setAddProductSearch] = useState('');
@@ -108,6 +110,41 @@ export default function OrdersPage() {
     },
     onError: (err) => {
       addToast(err?.response?.data?.error?.message || err?.response?.data?.message || 'Failed to update order items', 'error');
+    },
+  });
+
+  const clearAllOrdersMutation = useMutation({
+    mutationFn: () => api.delete('/admin/orders/clear-all'),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ['admin-orders'] });
+      qc.invalidateQueries({ queryKey: ['admin-enquiries'] });
+      qc.invalidateQueries({ queryKey: ['admin-analytics'] });
+      qc.invalidateQueries({ queryKey: ['admin-charity-stats'] });
+      invalidateApiCache('/settings');
+      setConfirmClearAllOpen(false);
+      addToast('All orders cleared');
+    },
+    onError: (err) => {
+      addToast(err?.response?.data?.error?.message || err?.response?.data?.message || 'Failed to clear orders', 'error');
+    },
+  });
+
+  const deleteOrderMutation = useMutation({
+    mutationFn: ({ id, isWhatsapp }) =>
+      isWhatsapp
+        ? api.delete(`/admin/enquiries/${id}`)
+        : api.delete(`/admin/orders/${id}`),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ['admin-orders'] });
+      qc.invalidateQueries({ queryKey: ['admin-enquiries'] });
+      qc.invalidateQueries({ queryKey: ['admin-analytics'] });
+      qc.invalidateQueries({ queryKey: ['admin-charity-stats'] });
+      invalidateApiCache('/settings');
+      setDeletingOrder(null);
+      addToast('Order deleted');
+    },
+    onError: (err) => {
+      addToast(err?.response?.data?.error?.message || err?.response?.data?.message || 'Failed to delete order', 'error');
     },
   });
 
@@ -228,18 +265,30 @@ export default function OrdersPage() {
             </span>
           )}
         </div>
-        <select
-          value={statusFilter}
-          onChange={(e) => setStatusFilter(e.target.value)}
-          className="px-4 py-2 bg-[#FFFFFF] border border-[#282521]/15 text-xs uppercase tracking-[0.12em]"
-        >
-          <option value="">All Statuses</option>
-          {STATUS_OPTIONS.map((s) => (
-            <option key={s} value={s}>
-              {s}
-            </option>
-          ))}
-        </select>
+        <div className="flex flex-wrap items-center gap-3">
+          <select
+            value={statusFilter}
+            onChange={(e) => setStatusFilter(e.target.value)}
+            className="px-4 py-2 bg-[#FFFFFF] border border-[#282521]/15 text-xs uppercase tracking-[0.12em]"
+          >
+            <option value="">All Statuses</option>
+            {STATUS_OPTIONS.map((s) => (
+              <option key={s} value={s}>
+                {s}
+              </option>
+            ))}
+          </select>
+
+          <button
+            type="button"
+            onClick={() => setConfirmClearAllOpen(true)}
+            disabled={unifiedRows.length === 0 || clearAllOrdersMutation.isPending}
+            className="inline-flex items-center gap-1.5 px-4 py-2 border border-red-700 text-red-700 bg-[#FFFFFF] text-xs uppercase tracking-[0.12em] font-medium hover:bg-red-700 hover:text-white disabled:opacity-40 transition-colors cursor-pointer"
+          >
+            <Trash2 className="w-3.5 h-3.5" />
+            <span>Clear All Products</span>
+          </button>
+        </div>
       </div>
 
       <div className="bg-[#FFFFFF] border border-[#282521]/10 overflow-x-auto">
@@ -335,6 +384,16 @@ export default function OrdersPage() {
                         <span>Edit</span>
                       </button>
 
+                      <button
+                        type="button"
+                        onClick={() => setDeletingOrder(row)}
+                        title="Delete order"
+                        className="inline-flex items-center gap-1 px-2.5 py-1.5 border border-red-300 text-[11px] uppercase tracking-[0.08em] text-red-700 hover:bg-red-700 hover:text-white transition-colors cursor-pointer"
+                      >
+                        <Trash2 className="w-3 h-3" />
+                        <span>Delete</span>
+                      </button>
+
                       {row.isWhatsapp && !row.isRead && (
                         <button
                           type="button"
@@ -353,6 +412,79 @@ export default function OrdersPage() {
           </tbody>
         </table>
       </div>
+
+      {/* Confirm Delete Single Order Modal */}
+      {deletingOrder && (
+        <div className="fixed inset-0 z-50 bg-[#282521]/50 backdrop-blur-[2px] flex items-center justify-center p-4">
+          <div className="bg-[#FFFFFF] border border-[#282521]/15 w-full max-w-md p-6 space-y-5 shadow-2xl">
+            <div className="space-y-2">
+              <p className="text-[10px] uppercase tracking-[0.18em] text-[#651728] font-semibold">
+                {deletingOrder.orderNumber} · {deletingOrder.customerName}
+              </p>
+              <h2 className="font-serif text-xl text-[#282521]">
+                Are you sure you want to delete this order?
+              </h2>
+            </div>
+            <div className="flex items-center justify-end gap-3 pt-2">
+              <button
+                type="button"
+                onClick={() => setDeletingOrder(null)}
+                disabled={deleteOrderMutation.isPending}
+                className="px-4 py-2 border border-[#282521]/20 text-xs uppercase tracking-[0.14em] text-[#282521] hover:bg-[#F5EFE6] cursor-pointer"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                onClick={() =>
+                  deleteOrderMutation.mutate({
+                    id: deletingOrder._id,
+                    isWhatsapp: deletingOrder.isWhatsapp,
+                  })
+                }
+                disabled={deleteOrderMutation.isPending}
+                className="px-5 py-2 bg-red-700 text-[#FCFAF7] text-xs uppercase tracking-[0.14em] font-medium hover:bg-red-800 disabled:opacity-50 cursor-pointer"
+              >
+                {deleteOrderMutation.isPending ? 'Deleting...' : 'Delete Order'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Confirm Clear All Products Modal */}
+      {confirmClearAllOpen && (
+        <div className="fixed inset-0 z-50 bg-[#282521]/50 backdrop-blur-[2px] flex items-center justify-center p-4">
+          <div className="bg-[#FFFFFF] border border-[#282521]/15 w-full max-w-md p-6 space-y-5 shadow-2xl">
+            <div className="space-y-2">
+              <p className="text-[10px] uppercase tracking-[0.18em] text-[#651728] font-semibold">
+                Clear All Products
+              </p>
+              <h2 className="font-serif text-xl text-[#282521]">
+                Are you sure you want to confirm this action?
+              </h2>
+            </div>
+            <div className="flex items-center justify-end gap-3 pt-2">
+              <button
+                type="button"
+                onClick={() => setConfirmClearAllOpen(false)}
+                disabled={clearAllOrdersMutation.isPending}
+                className="px-4 py-2 border border-[#282521]/20 text-xs uppercase tracking-[0.14em] text-[#282521] hover:bg-[#F5EFE6] cursor-pointer"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                onClick={() => clearAllOrdersMutation.mutate()}
+                disabled={clearAllOrdersMutation.isPending}
+                className="px-5 py-2 bg-[#651728] text-[#FCFAF7] text-xs uppercase tracking-[0.14em] font-medium hover:bg-[#48101D] disabled:opacity-50 cursor-pointer"
+              >
+                {clearAllOrdersMutation.isPending ? 'Clearing...' : 'Confirm'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Edit Order Products Modal */}
       {editingOrder && (

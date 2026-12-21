@@ -129,6 +129,7 @@ export function InventoryPage() {
 export function CustomersPage() {
   const qc = useQueryClient();
   const { addToast } = useToast();
+  const [removingCustomer, setRemovingCustomer] = useState(null);
   const { data } = useQuery({
     queryKey: ['admin-customers'],
     queryFn: async () => (await api.get('/users/customers')).data.data,
@@ -139,6 +140,18 @@ export function CustomersPage() {
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ['admin-customers'] });
       addToast('Customer status updated');
+    },
+  });
+
+  const deleteCustomerMutation = useMutation({
+    mutationFn: (id) => api.delete(`/users/customers/${encodeURIComponent(id)}`),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ['admin-customers'] });
+      setRemovingCustomer(null);
+      addToast('Customer removed');
+    },
+    onError: (err) => {
+      addToast(err?.response?.data?.error?.message || err?.response?.data?.message || 'Failed to remove customer', 'error');
     },
   });
 
@@ -159,59 +172,111 @@ export function CustomersPage() {
               <th className="py-3 px-4">Orders</th>
               <th className="py-3 px-4">Total Spent</th>
               <th className="py-3 px-4">Status</th>
+              <th className="py-3 px-4 text-right">Action</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-[#282521]/8">
-            {(data?.customers || []).map((c) => {
-              const displayPhone = c.whatsappNumber || c.phone || '';
-              const waDigits = String(displayPhone).replace(/[^0-9]/g, '');
-              const waLinkDigits = waDigits.length === 10 ? `91${waDigits}` : waDigits;
-              return (
-                <tr key={c.id}>
-                  <td className="py-3 px-4 font-medium">{c.name}</td>
-                  <td className="py-3 px-4">{c.email}</td>
-                  <td className="py-3 px-4 whitespace-nowrap">
-                    {displayPhone ? (
-                      waLinkDigits ? (
-                        <a
-                          href={`https://wa.me/${waLinkDigits}`}
-                          target="_blank"
-                          rel="noreferrer"
-                          className="text-[#651728] hover:underline font-medium"
-                        >
-                          {displayPhone}
-                        </a>
+            {(data?.customers || []).length === 0 ? (
+              <tr>
+                <td colSpan={7} className="py-10 text-center text-[#282521]/50">
+                  No customers found.
+                </td>
+              </tr>
+            ) : (
+              (data?.customers || []).map((c) => {
+                const displayPhone = c.whatsappNumber || c.phone || '';
+                const waDigits = String(displayPhone).replace(/[^0-9]/g, '');
+                const waLinkDigits = waDigits.length === 10 ? `91${waDigits}` : waDigits;
+                return (
+                  <tr key={c.id}>
+                    <td className="py-3 px-4 font-medium">{c.name}</td>
+                    <td className="py-3 px-4">{c.email}</td>
+                    <td className="py-3 px-4 whitespace-nowrap">
+                      {displayPhone ? (
+                        waLinkDigits ? (
+                          <a
+                            href={`https://wa.me/${waLinkDigits}`}
+                            target="_blank"
+                            rel="noreferrer"
+                            className="text-[#651728] hover:underline font-medium"
+                          >
+                            {displayPhone}
+                          </a>
+                        ) : (
+                          displayPhone
+                        )
                       ) : (
-                        displayPhone
-                      )
-                    ) : (
-                      <span className="text-[#282521]/40">—</span>
-                    )}
-                  </td>
-                  <td className="py-3 px-4">{c.orderCount}</td>
-                  <td className="py-3 px-4">₹{c.totalSpent.toLocaleString('en-IN')}</td>
-                  <td className="py-3 px-4">
-                    {c.isGuest ? (
-                      <span className="px-2 py-1 bg-[#F5EFE6] border border-[#B89A68]/40 text-[#651728] text-[10px] uppercase tracking-[0.12em]">
-                        WhatsApp Guest
-                      </span>
-                    ) : (
-                      <select
-                        value={c.status}
-                        onChange={(e) => statusMutation.mutate({ id: c.id, status: e.target.value })}
-                        className="px-2 py-1 border border-[#282521]/20 bg-white text-[11px] uppercase"
+                        <span className="text-[#282521]/40">—</span>
+                      )}
+                    </td>
+                    <td className="py-3 px-4">{c.orderCount}</td>
+                    <td className="py-3 px-4">₹{c.totalSpent.toLocaleString('en-IN')}</td>
+                    <td className="py-3 px-4">
+                      {c.isGuest ? (
+                        <span className="px-2 py-1 bg-[#F5EFE6] border border-[#B89A68]/40 text-[#651728] text-[10px] uppercase tracking-[0.12em]">
+                          WhatsApp Guest
+                        </span>
+                      ) : (
+                        <select
+                          value={c.status}
+                          onChange={(e) => statusMutation.mutate({ id: c.id, status: e.target.value })}
+                          className="px-2 py-1 border border-[#282521]/20 bg-white text-[11px] uppercase"
+                        >
+                          <option value="active">Active</option>
+                          <option value="suspended">Suspended</option>
+                        </select>
+                      )}
+                    </td>
+                    <td className="py-3 px-4 text-right">
+                      <button
+                        type="button"
+                        onClick={() => setRemovingCustomer(c)}
+                        className="inline-flex items-center gap-1 px-2.5 py-1.5 border border-red-300 text-[10px] uppercase tracking-[0.1em] text-red-700 hover:bg-red-700 hover:text-white transition-colors cursor-pointer whitespace-nowrap"
                       >
-                        <option value="active">Active</option>
-                        <option value="suspended">Suspended</option>
-                      </select>
-                    )}
-                  </td>
-                </tr>
-              );
-            })}
+                        <Trash2 className="w-3 h-3" />
+                        <span>Remove this customer</span>
+                      </button>
+                    </td>
+                  </tr>
+                );
+              })
+            )}
           </tbody>
         </table>
       </div>
+
+      {removingCustomer && (
+        <div className="fixed inset-0 z-50 bg-[#282521]/50 backdrop-blur-[2px] flex items-center justify-center p-4">
+          <div className="bg-[#FFFFFF] border border-[#282521]/15 w-full max-w-md p-6 space-y-5 shadow-2xl">
+            <div className="space-y-2">
+              <p className="text-[10px] uppercase tracking-[0.18em] text-[#651728] font-semibold">
+                {removingCustomer.name} · {removingCustomer.email}
+              </p>
+              <h2 className="font-serif text-xl text-[#282521]">
+                Are you sure you want to remove this customer?
+              </h2>
+            </div>
+            <div className="flex items-center justify-end gap-3 pt-2">
+              <button
+                type="button"
+                onClick={() => setRemovingCustomer(null)}
+                disabled={deleteCustomerMutation.isPending}
+                className="px-4 py-2 border border-[#282521]/20 text-xs uppercase tracking-[0.14em] text-[#282521] hover:bg-[#F5EFE6] cursor-pointer"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                onClick={() => deleteCustomerMutation.mutate(removingCustomer.id)}
+                disabled={deleteCustomerMutation.isPending}
+                className="px-5 py-2 bg-red-700 text-[#FCFAF7] text-xs uppercase tracking-[0.14em] font-medium hover:bg-red-800 disabled:opacity-50 cursor-pointer"
+              >
+                {deleteCustomerMutation.isPending ? 'Removing...' : 'Confirm Remove'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
